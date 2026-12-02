@@ -94,6 +94,20 @@ const bridges=elements.map((_,i)=>i).filter(i=>percent[mod(i-1)]>=22&&percent[mo
 const fullWoodMeeting=bs.includes('寅')&&bs.includes('卯')&&bs.includes('辰');
 const earthPressure=percent[2]>=25;
 const springWoodMoisture=day===0&&month==='辰'&&fullWoodMeeting&&earthPressure;
+// Structural screening: candidates, not confirmed classical patterns.
+const structure=[];
+const visibleGod=(rel,same)=>ss.some((s,i)=>i!==2&&idx(s)===rel&&(stems.indexOf(s)%2===stems.indexOf(ss[2])%2)===same);
+const hasHurt=visibleGod(output,false), hasFood=visibleGod(output,true), hasKill=visibleGod(officer,true), hasSeal=ss.some((s,i)=>i!==2&&idx(s)===resource);
+const wealthHeavy=weak&&percent[wealth]>=28;
+const hurtSeal=hasHurt&&hasSeal&&percent[output]>=15&&percent[resource]>=8;
+const foodKill=hasFood&&hasKill&&percent[output]>=12&&percent[officer]>=12;
+if(wealthHeavy)structure.push('財多身弱候選：先檢查印比救應及是否真從財');
+if(hurtSeal)structure.push('傷官配印候選：須核實印星根氣、財星破印及傷印平衡');
+if(foodKill)structure.push('食神制殺候選：須核實食神與七殺力量及日主承受力');
+if(special)structure.push(special+'：須核實逆勢根氣，不直接定格');
+if(urgent)structure.push('寒暖調候優先複核');
+if(patterns.some(x=>x.includes('合而不化')))structure.push('合而不化：不得直接視為化神成格');
+if(patterns.some(x=>x.includes('部分轉移')))structure.push('合化候選：模型部分轉移不等於古法成格');
 const ranks=candidates.map(i=>{let points=0,reasons=[];
 if(strong){if(i===output){points+=3;reasons.push('食傷泄秀');}if(i===wealth){points+=2;reasons.push('財星耗身');}if(i===officer){points+=2.5;reasons.push('官殺制身');}if(i===day||i===resource)points-=1;}
 else if(weak){if(i===resource){points+=3;reasons.push('印星生身');}if(i===day){points+=2.5;reasons.push('比劫扶身');}if(i===officer||i===wealth)points-=1;}
@@ -101,6 +115,11 @@ else points+=1;
 if(climate.includes(i)){points+=urgent&&climateMissing.includes(i)?4:2;reasons.push('月令調候候選');}
 if(bridges.includes(i)){points+=1.5;reasons.push('生化通關候選');}
 if(percent[i]>35)points-=2;
+if(wealthHeavy&&!special){if(i===day)points+=1.5;if(i===resource)points+=1;if(i===wealth)points-=2;}
+if(hurtSeal&&i===resource&&percent[resource]<25){points+=1.5;reasons.push('傷官配印候選：印星制傷');}
+if(foodKill&&i===output&&!weak&&percent[output]<30){points+=1.5;reasons.push('食神制殺候選');}
+if(urgent&&climateMissing.includes(i)){points+=2;reasons.push('寒暖調候優先複核');}
+
 if(springWoodMoisture){if(i===4){points+=9;reasons.push('辰月木會局且土氣偏重：依人工校正規則優先潤木');}if(i===1){points+=5;reasons.push('火為泄秀及調候輔助候選');}if(i===2){points-=5;reasons.push('土氣偏重，不再優先增土');}}
 return {i,points,reasons};}).sort((a,b)=>b.points-a.points);
 if(ranks[0].points-ranks[1].points<.6)flags.push('取用排序接近');
@@ -109,7 +128,7 @@ const primary=ranks[0], joy=ranks[1];
 const use=elements[primary.i], happy=elements[joy.i];
 const avoidRanks=candidates.filter(i=>i!==primary.i&&i!==joy.i).map(i=>({i,score:percent[i]+(strong&&(i===day||i===resource)?8:0)+(weak&&[wealth,officer,output].includes(i)?8:0)+(springWoodMoisture&&i===2?30:0)})).sort((a,b)=>b.score-a.score);
 const avoid=[elements[avoidRanks[0].i]];
-const review=flags.length>0;
-const details=['月令：'+month+'；'+(order?'得令或得月令生扶':'未得月令直接生扶'),'通根：'+(roots.map(x=>x.branch+'（'+(x.w>=.6?'主氣':'中餘氣')+'）').join('、')||'未見同類藏干根'),'得地：'+(roots.some(x=>x.i===2)?'日支有根':'日支未見同類根'),'得勢：'+allies.toFixed(2)+'（非日主天干生扶有效權重）','透干：'+[...new Set(ss.filter(s=>hidden[month].some(([t])=>t===s)))].join('、'),'調候參考：'+climateStems+'（自訂季節篩查表）','通關候選：'+(bridges.map(i=>elements[i]).join('、')||'未見明顯條件'),'合沖：'+(patterns.concat(clashes.map(x=>'六沖 '+x)).join('；')||'未見完整合局或六沖'),'格局：'+(special||'未見本模型的極端從格條件'),'扶抑排序：'+(ranks.map(x=>elements[x.i]+'（'+x.reasons.join('、')+'）').join('；')||'待辨格局')];
+if(structure.length)flags.push(...structure);const review=flags.length>0;
+const details=['格局篩查：'+(structure.join('；')||'未觸發新增格局條件'),'月令：'+month+'；'+(order?'得令或得月令生扶':'未得月令直接生扶'),'通根：'+(roots.map(x=>x.branch+'（'+(x.w>=.6?'主氣':'中餘氣')+'）').join('、')||'未見同類藏干根'),'得地：'+(roots.some(x=>x.i===2)?'日支有根':'日支未見同類根'),'得勢：'+allies.toFixed(2)+'（非日主天干生扶有效權重）','透干：'+[...new Set(ss.filter(s=>hidden[month].some(([t])=>t===s)))].join('、'),'調候參考：'+climateStems+'（自訂季節篩查表）','通關候選：'+(bridges.map(i=>elements[i]).join('、')||'未見明顯條件'),'合沖：'+(patterns.concat(clashes.map(x=>'六沖 '+x)).join('；')||'未見完整合局或六沖'),'格局：'+(special||'未見本模型的極端從格條件'),'扶抑排序：'+(ranks.map(x=>elements[x.i]+'（'+x.reasons.join('、')+'）').join('；')||'待辨格局')];
 return {elements,percent,day:elements[day],status,use,joy:happy,avoid,review,candidates:[use,happy],reason:primary?primary.reasons.join('、'):'需先辨格局',note:review?flags.join('；'):'扶抑與調候初步相容，仍非確定命理結論。',details,gems:{木:'祖母綠、綠碧璽',火:'紅寶石、粉色尖晶石',土:'黃水晶、黃色藍寶石',金:'白鑽、白色藍寶石',水:'藍寶石、海藍寶'}};
 }
