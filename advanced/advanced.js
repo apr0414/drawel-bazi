@@ -15,7 +15,7 @@ function advancedReport(ec,p,a,gender,year){
  const boundary=i=> (start.getYear()+i*10)*10000+start.getMonth()*100+start.getDay();
  const active=cycles.findIndex((d,i)=>today>=boundary(i)&&today<boundary(i+1));
  out+='<h3>你的十年大運</h3><p>'+ (yun.isForward()?'順行':'逆行')+'｜起運：'+yun.getStartYear()+'年 '+yun.getStartMonth()+'個月 '+yun.getStartDay()+'日 '+yun.getStartHour()+'小時（出生後）<br>交運起始：'+start.toYmd()+'</p><p>目前大運：'+(active>=0?cycles[active].getGanZhi():today<first?'尚未起運':'超出列表')+'</p><div style="display:flex;overflow:auto;gap:8px">'+cycles.map((d,i)=>'<div style="min-width:100px;border:1px solid #bca689;padding:10px;text-align:center;background:'+(i===active?'#e9dbc3':'#fffaf1')+'"><small>'+d.getStartYear()+'–'+d.getEndYear()+'</small><h3>'+d.getGanZhi()+'</h3><small>'+god(d.getGanZhi()[0])+'</small></div>').join('')+'</div>';
- function stars(x){
+ function stars(x,context='natal',others=p,yearBranch=''){
  const found=[], b=x[1], st=x[0], ds=p[2][0];
  const add=(name,desc,source)=>{if(!found.some(v=>v.name===name&&v.source===source))found.push({name,desc,source});};
  const noble={甲:'丑未',戊:'丑未',庚:'丑未',乙:'子申',己:'子申',丙:'亥酉',丁:'亥酉',壬:'卯巳',癸:'卯巳',辛:'寅午'};
@@ -28,10 +28,29 @@ function advancedReport(ec,p,a,gender,year){
  [0,2].forEach(i=>{const z=sets.find(v=>v[0].includes(p[i][1])),source=i===0?'年支':'日支';if(b===z[1])add('驛馬','象徵移動、變化與新環境。',source);if(b===z[2])add('桃花','象徵社交與審美表達，不等同戀情。',source);if(b===z[3])add('華蓋','象徵獨立思考、藝術與專注。',source);if(b===z[4])add('將星','象徵組織、責任及領導主題。',source);});
  const hong='卯寅丑子亥戌酉申未午巳辰', hi=branches.indexOf(p[0][1]);if(b===hong[hi])add('紅鸞','象徵人際及關係議題，不預測婚期。','年支');if(branches.indexOf(b)===mod(branches.indexOf(hong[hi])+6,12))add('天喜','象徵慶祝與人際交流。','年支');
  if(ec.getDayXunKong().includes(b))add('旬空','傳統象徵落實條件需再確認，不直接判吉凶。','日柱');
+ const mb=branches.indexOf(p[1][1]), td='巳庚丁申壬辛亥甲癸寅丙乙'[mb], md='壬庚丙甲壬庚丙甲壬庚丙甲'[mb];
+ if(st===td||b===td)add('天德貴人','象徵協調與修復資源。','月支');
+ if(st===md)add('月德貴人','象徵合作與緩和摩擦。','月支');
+ const tai=['子午','子午','卯酉','卯酉','辰戌丑未','辰戌丑未','寅亥','寅亥','巳申','巳申'], fu=['寅子','卯丑','寅子','亥','申','未','午','巳','辰','卯'], guo='戌亥丑寅丑寅辰巳未申';
+ [0,2].forEach(i=>{const k=stems.indexOf(p[i][0]), src=i===0?'年干':'日干';if(tai[k].includes(b))add('太極貴人','象徵探索、理解與專注。',src);if(fu[k].includes(b))add('福星貴人','象徵支持與資源安排。',src);if(guo[k]===b)add('國印貴人','象徵制度、責任與文書。',src);});
+ const ny=ec.getYearNaYin().slice(-1), school={金:'巳',木:'亥',水:'申',火:'寅',土:'申'}, hall={金:'申',木:'寅',水:'亥',火:'巳',土:'亥'};
+ if(school[ny]===b)add('學堂','象徵學習與知識累積。','年柱納音（長生支法）');
+ if(hall[ny]===b)add('詞館','象徵文字與表達。','年柱納音（臨官支法）');
+ const lone=[['亥子丑','寅','戌'],['寅卯辰','巳','丑'],['巳午未','申','辰'],['申酉戌','亥','未']].find(v=>v[0].includes(p[0][1]));
+ if(b===lone[1])add('孤辰','象徵獨處與自主需求，不代表孤獨終身。','年支');
+ if(b===lone[2])add('寡宿','象徵私人空間與關係界線，不代表婚姻結果。','年支');
+ const moving=[['申子辰','巳','亥'],['寅午戌','亥','巳'],['巳酉丑','寅','申'],['亥卯未','申','寅']];
+ [0,2].forEach(i=>{const z=moving.find(v=>v[0].includes(p[i][1])),src=i===0?'年支':'日支';if(b===z[1])add('劫煞','象徵資源競合，宜確認風險。',src);if(b===z[2])add('亡神','象徵注意力與安排的調整。',src);});
+ if(yearBranch&&branches.indexOf(b)===mod(branches.indexOf(yearBranch)+6,12))add('歲破','與當年太歲相沖，象徵安排調整。','流年支');
+ if(context==='day'){
+ if(['庚辰','庚戌','壬辰','戊戌'].includes(x))add('魁罡','特殊日柱象徵，須配合格局，不單獨論吉凶。','日柱');
+ if('丙子 丁丑 戊寅 辛卯 壬辰 癸巳 丙午 丁未 戊申 辛酉 壬戌 癸亥'.split(' ').includes(x))add('陰陽差錯','傳統關係象徵，不預測婚姻結果。','日柱');
+ if('甲辰 乙巳 丙申 丁亥 戊戌 己丑 庚辰 辛巳 壬申 癸亥'.split(' ').includes(x))add('十惡大敗','傳統日柱標記，不代表財務損失。','日柱');
+ }
  return found;
  }
- function starText(v){return v.length?v.map(z=>z.name+'（'+z.source+'）：'+z.desc).join('；'):'未見本模組所列神煞。';}
- out+='<h3>原局神煞</h3>'+p.map((x,i)=>'<p>'+['年柱','月柱','日柱','時柱'][i]+'｜'+starText(stars(x))+'</p>').join('');
+ function starText(v,x,others){if(!v.length)return '未見本模組所列神煞。';const hs=x?interactions(x,others||p):[], labels=[...new Set(hs.map(z=>z.label))], el=x?element(x[0]):'', be=x?element(hidden[branches.indexOf(x[1])][0]):'';const favor=[el,be].map(e=>a.candidates.includes(e)?'喜用候選':a.avoid.includes(e)?'忌神候選':'未列主要喜忌');return v.map(z=>z.name+'（'+z.source+'）：'+z.desc).join('；')+(x?'。所在柱干／支本氣：'+favor.join('／')+'；'+(labels.length?'同柱遇'+labels.join('、')+'，'+(labels.some(l=>['沖','刑','害','破','自刑'].includes(l))?'象徵作用條件有變動，須核實制化，不直接判凶。':'有連結或牽制，合化未確認。'):'未見直接合沖刑害。'):'');}
+
  const annual=stems[mod(year-4,10)]+branches[mod(year-4,12)];
  const pad=n=>String(n).padStart(2,'0');
  function boundaryText(i){const y=start.getYear()+i*10,m=start.getMonth(),d=Math.min(start.getDay(),new Date(Date.UTC(y,m,0)).getUTCDate());return y+'-'+pad(m)+'-'+pad(d);}
@@ -42,17 +61,20 @@ function advancedReport(ec,p,a,gender,year){
  function interactions(x,others){let result=[];others.forEach((y,i)=>{rules.forEach(([label,pairs,desc])=>{if(pairs.some(z=>z.includes(x[1])&&z.includes(y[1])&&x[1]!==y[1]))result.push({i,label,desc,text:x[1]+'與'+y[1]+label});});if(x[1]===y[1]&&'辰午酉亥'.includes(x[1]))result.push({i,label:'自刑',desc:'同支重疊，傳統上視為反覆與自我調整的象徵。',text:x[1]+'自刑'});const pairs=['甲己','乙庚','丙辛','丁壬','戊癸'];if(pairs.some(z=>z.includes(x[0])&&z.includes(y[0])&&x[0]!==y[0]))result.push({i,label:'天干五合',desc:'天干有合象，不直接視為合化。',text:x[0]+'與'+y[0]+'合'});});return result;}
  function groupHits(x,others){const all=x[1]+others.map(y=>y[1]).join('');return groups.flatMap(([label,sets])=>sets.filter(z=>z.includes(x[1])&&[...z].every(b=>all.includes(b))).map(z=>z+label+'齊備；僅確認組合存在，合化及破局須另判。'));}
  const tags={比肩:'自主與合作分工：適合釐清自己的責任及合作權限，避免所有事情都由自己承擔。',劫財:'資源分配與界線：留意共同支出、合作條件及彼此責任，重要約定宜書面確認。',食神:'創作與技能累積：可安排學習、作品整理及長期計畫，重視穩定輸出。',傷官:'表達與規則協調：重視創意、專業表達與自主性，同時確認制度、合約及溝通方式，避免因急於表達而忽略他人立場。',偏財:'機會與資源管理：評估新合作的成本與風險，避免把機會等同確定收益。',正財:'預算與穩定安排：整理收支及長期承諾，重視可持續的節奏。',七殺:'責任與壓力管理：釐清優先順序及可控範圍，避免過度承擔。',正官:'制度與承諾：重視流程、責任及長期合作的明確性。',偏印:'學習與調整：留出探索及整理資訊的時間。',正印:'支持與知識累積：善用可靠資源，建立穩定的學習與支持系統。'};
+ out+='<h3>原局神煞</h3>'+p.map((x,i)=>'<p>'+['年柱','月柱','日柱','時柱'][i]+'｜'+starText(stars(x,i===2?'day':'natal'),x,p.filter((_,j)=>i!==j))+'</p>').join('');
  const hits=interactions(annual,p), g=god(annual[0]);
  out+='<h3>'+year+' 年流年｜'+annual+'</h3><p>以立春後干支為準。流年天干十神：'+g+'；地支藏干：'+hidden[branches.indexOf(annual[1])]+'。</p>';
  out+='<h4>當年大運與交運日期</h4>'+ (relevant.length?relevant.map(({d,i})=>'<p>'+d.getGanZhi()+'：'+boundaryText(i)+' 起，至 '+boundaryText(i+1)+' 交下一運（日期初估）</p>').join(''):'<p>未起運或超出列表。</p>');
  out+='<h4>原局與流年合沖刑害</h4>'+ (hits.length?hits.map(z=>'<p><strong>'+names[z.i]+'｜'+z.text+'</strong>：'+z.desc+'</p>').join(''):'<p>未見本表所列直接作用。</p>')+groupHits(annual,p).map(x=>'<p>'+x+'</p>').join('');
- out+='<h4>流年神煞與綜合觀察</h4><p>'+starText(stars(annual))+'</p><p>'+tags[g]+'</p>'+relevant.map(({d})=>'<p>當年大運 '+d.getGanZhi()+' 神煞：'+starText(stars(d.getGanZhi()))+'</p>').join('')+'<p>神煞為輔助象徵，須與十神及合沖並讀，不單獨定吉凶。</p>';
+ out+='<h4>流年神煞與綜合觀察</h4><p>'+starText(stars(annual),annual,p.concat(relevant.map(v=>v.d.getGanZhi())))+'</p><p>'+tags[g]+'</p>'+relevant.map(({d})=>'<p>當年大運 '+d.getGanZhi()+' 神煞：'+starText(stars(d.getGanZhi(),'luck',p,annual[1]),d.getGanZhi(),p.concat(annual))+'</p>').join('')+'<p>神煞為輔助象徵，須與十神及合沖並讀，不單獨定吉凶。</p>';
  const areas=[['流年事業',[0,1],'月柱及年柱作為工作環境與制度的象徵，宜檢視工作安排、合作責任及溝通。'],['流年健康',[2,3],'健康不由八字推斷；可將變動象徵作為安排休息、規律作息與例行檢查的提醒。'],['流年感情',[2],'日支為傳統夫妻宮觀察位置，宜討論共同期待、界線與相處節奏，不據此預測分合。']];
  out+='<div class="life">'+areas.map(([title,ids,desc])=>'<div><h4>'+title+'</h4><p>'+ (hits.filter(z=>ids.includes(z.i)).map(z=>names[z.i]+' '+z.text+'：'+z.desc).join('；')||'未見所選宮位的直接合沖刑害。')+'</p><p>'+desc+'</p></div>').join('')+'</div>';
  const color={木:'青綠色',火:'暖紅色',土:'米黃色',金:'白色／銀色',水:'深藍色'};
  const branchEl=['水','土','木','木','土','火','火','土','金','金','土','水'];
  out+='<h3>十二節氣流月</h3><p>以立春起寅月排列，非國曆每月一日換月。色系依五行受剋與本命喜用候選作象徵搭配。</p>';
- for(let i=0;i<12;i++){const b=mod(i+2,12), st=mod((stems.indexOf(annual[0])%5)*2+2+i,10), x=stems[st]+branches[b], mh=interactions(x,p), ah=interactions(x,[annual]), combined=mh.concat(ah), dominant=branchEl[b], controlled=els[mod(els.indexOf(dominant)+2,5)], choice=a.candidates.includes(controlled)?controlled:(a.candidates[0]||controlled);out+='<div style="border-bottom:1px solid #c7b79c;padding:10px 0"><strong>'+['立春','驚蟄','清明','立夏','芒種','小暑','立秋','白露','寒露','立冬','大雪','小寒'][i]+'起｜'+x+'月</strong><p>'+ (combined.length?combined.map(z=>z.text).join('、')+'；宜'+(combined.some(z=>['沖','刑','害','破','自刑'].includes(z.label))?'預留調整空間並確認安排。':'重視合作及清楚界線。'):'未見直接合沖刑害，宜穩定推進既定計畫。')+'</p><p>流月神煞：'+starText(stars(x))+'</p><small>幸運色（象徵）：'+color[choice]+'｜'+choice+'；'+(choice===controlled?'月支五行所剋且屬喜用候選':'優先本命喜用候選，不盲目補受剋五行')+'</small></div>';}
+ const jieNames=['立春','驚蟄','清明','立夏','芒種','小暑','立秋','白露','寒露','立冬','大雪','小寒'];
+ function jieDate(i){const y=year+(i===11?1:0),m=(i+1)%12+1;const table=Solar.fromYmd(y,m,15).getLunar().getJieQiTable();const q=table[jieNames[i]];return q&&q.getYear()===y&&q.getMonth()===m?q.getMonth()+'月'+q.getDay()+'日':'日期待核';}
+ for(let i=0;i<12;i++){const b=mod(i+2,12), st=mod((stems.indexOf(annual[0])%5)*2+2+i,10), x=stems[st]+branches[b], mh=interactions(x,p), ah=interactions(x,[annual]), combined=mh.concat(ah), dominant=branchEl[b], controlled=els[mod(els.indexOf(dominant)+2,5)], choice=a.candidates.includes(controlled)?controlled:(a.candidates[0]||controlled);out+='<div style="border-bottom:1px solid #c7b79c;padding:10px 0"><strong>'+['立春','驚蟄','清明','立夏','芒種','小暑','立秋','白露','寒露','立冬','大雪','小寒'][i]+'起｜'+x+'月｜'+jieDate(i)+'</strong><p>'+ (combined.length?combined.map(z=>z.text).join('、')+'；宜'+(combined.some(z=>['沖','刑','害','破','自刑'].includes(z.label))?'預留調整空間並確認安排。':'重視合作及清楚界線。'):'未見直接合沖刑害，宜穩定推進既定計畫。')+'</p><p>流月神煞：'+starText(stars(x,'month',p,annual[1]),x,p.concat(annual,...relevant.map(v=>v.d.getGanZhi())))+'</p><small>幸運色（象徵）：'+color[choice]+'｜'+choice+'；'+(choice===controlled?'月支五行所剋且屬喜用候選':'優先本命喜用候選，不盲目補受剋五行')+'</small></div>';}
  out+='<p class="notice">流年與流月為傳統命理規則的初步文化解讀，不預測具體事件或疾病。交運日期依起運日推算，尚待交叉校驗。</p>';
  return out;
 }
