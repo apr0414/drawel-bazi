@@ -1,0 +1,116 @@
+[
+  {
+    "id": "001",
+    "type": "辰月木會局／身強喜印校正",
+    "pillars": [
+      "辛未",
+      "壬辰",
+      "甲寅",
+      "丁卯"
+    ],
+    "expected": {
+      "use": "水",
+      "joy": "火",
+      "avoid": "土"
+    },
+    "status": "user-confirmed"
+  },
+  {
+    "id": "002",
+    "type": "身強喜印",
+    "pillars": null,
+    "expected": null,
+    "status": "awaiting-human-review"
+  },
+  {
+    "id": "003",
+    "type": "身弱喜財",
+    "pillars": null,
+    "expected": null,
+    "status": "awaiting-human-review"
+  },
+  {
+    "id": "004",
+    "type": "三合成立",
+    "pillars": null,
+    "expected": null,
+    "status": "awaiting-human-review"
+  },
+  {
+    "id": "005",
+    "type": "三會成立",
+    "pillars": null,
+    "expected": null,
+    "status": "awaiting-human-review"
+  },
+  {
+    "id": "006",
+    "type": "合而不化",
+    "pillars": null,
+    "expected": null,
+    "status": "awaiting-human-review"
+  },
+  {
+    "id": "007",
+    "type": "調候優先",
+    "pillars": null,
+    "expected": null,
+    "status": "awaiting-human-review"
+  },
+  {
+    "id": "008",
+    "type": "從財",
+    "pillars": null,
+    "expected": null,
+    "status": "awaiting-human-review"
+  },
+  {
+    "id": "009",
+    "type": "從殺",
+    "pillars": null,
+    "expected": null,
+    "status": "awaiting-human-review"
+  },
+  {
+    "id": "010",
+    "type": "從兒",
+    "pillars": null,
+    "expected": null,
+    "status": "awaiting-human-review"
+  },
+  {
+    "id": "011",
+    "type": "專旺",
+    "pillars": null,
+    "expected": null,
+    "status": "awaiting-human-review"
+  },
+  {
+    "id": "012",
+    "type": "化氣",
+    "pillars": null,
+    "expected": null,
+    "status": "awaiting-human-review"
+  },
+  {
+    "id": "013",
+    "type": "財多身弱",
+    "pillars": null,
+    "expected": null,
+    "status": "awaiting-human-review"
+  },
+  {
+    "id": "014",
+    "type": "傷官配印",
+    "pillars": null,
+    "expected": null,
+    "status": "awaiting-human-review"
+  },
+  {
+    "id": "015",
+    "type": "食神制殺",
+    "pillars": null,
+    "expected": null,
+    "status": "awaiting-human-review"
+  }
+]
