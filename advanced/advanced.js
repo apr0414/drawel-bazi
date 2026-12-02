@@ -16,11 +16,26 @@ function advancedReport(ec,p,a,gender,year){
  const active=cycles.findIndex((d,i)=>today>=boundary(i)&&today<boundary(i+1));
  out+='<h3>你的十年大運</h3><p>'+ (yun.isForward()?'順行':'逆行')+'｜起運：'+yun.getStartYear()+'年 '+yun.getStartMonth()+'個月 '+yun.getStartDay()+'日 '+yun.getStartHour()+'小時（出生後）<br>交運起始：'+start.toYmd()+'</p><p>目前大運：'+(active>=0?cycles[active].getGanZhi():today<first?'尚未起運':'超出列表')+'</p><div style="display:flex;overflow:auto;gap:8px">'+cycles.map((d,i)=>'<div style="min-width:100px;border:1px solid #bca689;padding:10px;text-align:center;background:'+(i===active?'#e9dbc3':'#fffaf1')+'"><small>'+d.getStartYear()+'–'+d.getEndYear()+'</small><h3>'+d.getGanZhi()+'</h3><small>'+god(d.getGanZhi()[0])+'</small></div>').join('')+'</div>';
  const annual=stems[mod(year-4,10)]+branches[mod(year-4,12)];
- const relevant=cycles.filter((d,i)=>year>=start.getYear()+i*10&&year<=start.getYear()+(i+1)*10);
- const clash=['子午','丑未','寅申','卯酉','辰戌','巳亥'], combine=['子丑','寅亥','卯戌','辰酉','巳申','午未'], harm=['子未','丑午','寅巳','卯辰','申亥','酉戌'], breaks=['子酉','丑辰','寅亥','卯午','巳申','未戌'];
- function interactions(x,others){return others.flatMap(y=>[[clash,'沖'],[combine,'合'],[harm,'害'],[breaks,'破']].filter(([pairs])=>pairs.some(z=>z.includes(x[1])&&z.includes(y[1])&&x[1]!==y[1])).map(([,label])=>x+'與'+y+'：'+label));}
- const tags={比肩:'自主與合作分工',劫財:'資源分配與界線',食神:'創作與技能累積',傷官:'表達與規則協調',偏財:'機會與資源管理',正財:'預算與穩定安排',七殺:'責任與壓力管理',正官:'制度與承諾',偏印:'學習與調整',正印:'支持與知識累積'};
- const g=god(annual[0]), el=element(annual[0]);
- out+='<h3>'+year+' 年流年｜'+annual+'</h3><p>以立春後干支為準。流年天干十神：'+g+'；地支藏干：'+hidden[branches.indexOf(annual[1])]+'。</p><p>當年可能大運：'+(relevant.map(d=>d.getGanZhi()).join(' → ')||'未起運或超出列表')+'；交運年份須依交運日期分段。</p><p>流年天干與本命初判：'+(a.candidates.includes(el)?'符合喜用候選':a.avoid.includes(el)?'屬忌神候選':'未列主要喜忌')+'（不等同吉凶）。</p><p>原局與流年支作用：'+(interactions(annual,p).join('；')||'未見本表所列作用')+'</p>'+relevant.map(d=>'<p>大運 '+d.getGanZhi()+' 與流年：'+(interactions(annual,[d.getGanZhi()]).join('；')||'未見本表所列作用')+'</p>').join('')+'<p>年度觀察主題：'+tags[g]+'。此為十神文化象徵，不是事件預測。</p><p class="notice">進階版測試中：大運依出生時間及節氣排算；喜用神仍為初判，格局成敗及流年綜合取用尚待校驗。時辰代表時間可能影響交運日期。</p>';
+ const pad=n=>String(n).padStart(2,'0');
+ function boundaryText(i){const y=start.getYear()+i*10,m=start.getMonth(),d=Math.min(start.getDay(),new Date(Date.UTC(y,m,0)).getUTCDate());return y+'-'+pad(m)+'-'+pad(d);}
+ const relevant=cycles.map((d,i)=>({d,i})).filter(({i})=>year>=start.getYear()+i*10&&year<=start.getYear()+(i+1)*10);
+ const rules=[['沖',['子午','丑未','寅申','卯酉','辰戌','巳亥'],'兩支對立，象徵變動、調整與拉扯，不必然為凶。'],['六合',['子丑','寅亥','卯戌','辰酉','巳申','午未'],'象徵連結與牽制，是否合化仍須核實月令及透干。'],['害',['子未','丑午','寅巳','卯辰','申亥','酉戌'],'象徵隱性摩擦，宜確認期待與溝通。'],['破',['子酉','丑辰','寅亥','卯午','巳申','未戌'],'象徵既有安排可能需要修整。'],['刑',['子卯','寅巳','巳申','寅申','丑戌','戌未','丑未'],'象徵規則與關係的摩擦；三刑是否完整另須核實。']];
+ const groups=[['三合',['申子辰','亥卯未','寅午戌','巳酉丑']],['三會',['寅卯辰','巳午未','申酉戌','亥子丑']]];
+ const names=['年柱','月柱','日柱','時柱'];
+ function interactions(x,others){let result=[];others.forEach((y,i)=>{rules.forEach(([label,pairs,desc])=>{if(pairs.some(z=>z.includes(x[1])&&z.includes(y[1])&&x[1]!==y[1]))result.push({i,label,desc,text:x[1]+'與'+y[1]+label});});if(x[1]===y[1]&&'辰午酉亥'.includes(x[1]))result.push({i,label:'自刑',desc:'同支重疊，傳統上視為反覆與自我調整的象徵。',text:x[1]+'自刑'});const pairs=['甲己','乙庚','丙辛','丁壬','戊癸'];if(pairs.some(z=>z.includes(x[0])&&z.includes(y[0])&&x[0]!==y[0]))result.push({i,label:'天干五合',desc:'天干有合象，不直接視為合化。',text:x[0]+'與'+y[0]+'合'});});return result;}
+ function groupHits(x,others){const all=x[1]+others.map(y=>y[1]).join('');return groups.flatMap(([label,sets])=>sets.filter(z=>z.includes(x[1])&&[...z].every(b=>all.includes(b))).map(z=>z+label+'齊備；僅確認組合存在，合化及破局須另判。'));}
+ const tags={比肩:'自主與合作分工：適合釐清自己的責任及合作權限，避免所有事情都由自己承擔。',劫財:'資源分配與界線：留意共同支出、合作條件及彼此責任，重要約定宜書面確認。',食神:'創作與技能累積：可安排學習、作品整理及長期計畫，重視穩定輸出。',傷官:'表達與規則協調：重視創意、專業表達與自主性，同時確認制度、合約及溝通方式，避免因急於表達而忽略他人立場。',偏財:'機會與資源管理：評估新合作的成本與風險，避免把機會等同確定收益。',正財:'預算與穩定安排：整理收支及長期承諾，重視可持續的節奏。',七殺:'責任與壓力管理：釐清優先順序及可控範圍，避免過度承擔。',正官:'制度與承諾：重視流程、責任及長期合作的明確性。',偏印:'學習與調整：留出探索及整理資訊的時間。',正印:'支持與知識累積：善用可靠資源，建立穩定的學習與支持系統。'};
+ const hits=interactions(annual,p), g=god(annual[0]);
+ out+='<h3>'+year+' 年流年｜'+annual+'</h3><p>以立春後干支為準。流年天干十神：'+g+'；地支藏干：'+hidden[branches.indexOf(annual[1])]+'。</p>';
+ out+='<h4>當年大運與交運日期</h4>'+ (relevant.length?relevant.map(({d,i})=>'<p>'+d.getGanZhi()+'：'+boundaryText(i)+' 起，至 '+boundaryText(i+1)+' 交下一運（日期初估）</p>').join(''):'<p>未起運或超出列表。</p>');
+ out+='<h4>原局與流年合沖刑害</h4>'+ (hits.length?hits.map(z=>'<p><strong>'+names[z.i]+'｜'+z.text+'</strong>：'+z.desc+'</p>').join(''):'<p>未見本表所列直接作用。</p>')+groupHits(annual,p).map(x=>'<p>'+x+'</p>').join('');
+ out+='<h4>年度觀察主題</h4><p>'+tags[g]+'</p>';
+ const areas=[['流年事業',[0,1],'月柱及年柱作為工作環境與制度的象徵，宜檢視工作安排、合作責任及溝通。'],['流年健康',[2,3],'健康不由八字推斷；可將變動象徵作為安排休息、規律作息與例行檢查的提醒。'],['流年感情',[2],'日支為傳統夫妻宮觀察位置，宜討論共同期待、界線與相處節奏，不據此預測分合。']];
+ out+='<div class="life">'+areas.map(([title,ids,desc])=>'<div><h4>'+title+'</h4><p>'+ (hits.filter(z=>ids.includes(z.i)).map(z=>names[z.i]+' '+z.text+'：'+z.desc).join('；')||'未見所選宮位的直接合沖刑害。')+'</p><p>'+desc+'</p></div>').join('')+'</div>';
+ const color={木:'青綠色',火:'暖紅色',土:'米黃色',金:'白色／銀色',水:'深藍色'};
+ const branchEl=['水','土','木','木','土','火','火','土','金','金','土','水'];
+ out+='<h3>十二節氣流月</h3><p>以立春起寅月排列，非國曆每月一日換月。色系依五行受剋與本命喜用候選作象徵搭配。</p>';
+ for(let i=0;i<12;i++){const b=mod(i+2,12), st=mod((stems.indexOf(annual[0])%5)*2+2+i,10), x=stems[st]+branches[b], mh=interactions(x,p), ah=interactions(x,[annual]), combined=mh.concat(ah), dominant=branchEl[b], controlled=els[mod(els.indexOf(dominant)+2,5)], choice=a.candidates.includes(controlled)?controlled:(a.candidates[0]||controlled);out+='<div style="border-bottom:1px solid #c7b79c;padding:10px 0"><strong>'+['立春','驚蟄','清明','立夏','芒種','小暑','立秋','白露','寒露','立冬','大雪','小寒'][i]+'起｜'+x+'月</strong><p>'+ (combined.length?combined.map(z=>z.text).join('、')+'；宜'+(combined.some(z=>['沖','刑','害','破','自刑'].includes(z.label))?'預留調整空間並確認安排。':'重視合作及清楚界線。'):'未見直接合沖刑害，宜穩定推進既定計畫。')+'</p><small>幸運色（象徵）：'+color[choice]+'｜'+choice+'；'+(choice===controlled?'月支五行所剋且屬喜用候選':'優先本命喜用候選，不盲目補受剋五行')+'</small></div>';}
+ out+='<p class="notice">流年與流月為傳統命理規則的初步文化解讀，不預測具體事件或疾病。交運日期依起運日推算，尚待交叉校驗。</p>';
  return out;
 }
