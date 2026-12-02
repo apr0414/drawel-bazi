@@ -31,7 +31,7 @@ function estimateUnknown(results){
  const count=(key,x)=>results.filter(a=>key==='avoid'?a.avoid.includes(x):a[key]===x).length;
  const order=key=>elements.slice().sort((a,b)=>count(key,b)-count(key,a));
  const use=order('use')[0], joy=order('joy').find(x=>x!==use);
- const avoid=order('avoid').filter(x=>x!==use&&x!==joy&&count('avoid',x)>0);
+ const avoid=order('avoid').filter(x=>x!==use&&x!==joy&&count('avoid',x)>0).slice(0,1);
  const stable=key=>[...new Set(results.map(a=>a[key]))];
  return {...base,use,joy,avoid,candidates:[use,joy],review:true,percent:elements.map((_,i)=>results.reduce((n,a)=>n+a.percent[i],0)/results.length),status:stable('status').join('／'),reason:'依各可能出生時辰的模型結果彙整，取出現次數較多的候選；並非完整八字定論。',note:'出生時間未知，已比較當日12時辰及晚子時；候選頻次並非機率。',details:['用神候選頻次：'+order('use').map(x=>x+' '+count('use',x)+'/'+results.length).join('、'),'喜神候選頻次：'+order('joy').map(x=>x+' '+count('joy',x)+'/'+results.length).join('、'),'忌神候選頻次：'+order('avoid').map(x=>x+' '+count('avoid',x)+'/'+results.length).join('、'),'日主可能五行：'+stable('day').join('、'),'五行比例為各時辰模型平均，非實際命盤。']};
 }
