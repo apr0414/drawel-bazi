@@ -49,7 +49,7 @@ function advancedReport(ec,p,a,gender,year){
  }
  return found;
  }
- function starText(v,x,others){if(!v.length)return '';const hs=x?interactions(x,others||p):[], labels=[...new Set(hs.map(z=>z.label))];const es=x?[element(x[0]),element(hidden[branches.indexOf(x[1])][0])]:[];const favor=es.map((e,i)=>a.candidates.includes(e)?(i?'地支':'天干')+'：喜用候選':a.avoid.includes(e)?(i?'地支':'天干')+'：忌神候選':'').filter(Boolean);return '<span style="display:block;margin-top:4px">'+v.map(z=>'<span style="display:block;margin:4px 0">·'+z.name+'（'+z.source+'）：'+z.desc+'</span>').join('')+(favor.length?'<span style="display:block;margin-top:6px">'+favor.join('／')+'</span>':'')+(labels.length?'<span style="display:block;margin-top:4px">同柱遇'+labels.join('、')+'，'+(labels.some(l=>['沖','刑','害','破','自刑'].includes(l))?'象徵作用條件有變動，須核實制化，不直接判凶。':'有連結或牽制，合化未確認。')+'</span>':'')+'</span>';}
+ function starText(v,x,others){if(!v.length)return '';const hs=x?interactions(x,others||p):[], labels=[...new Set(hs.map(z=>z.label))];const es=x?[element(x[0]),element(hidden[branches.indexOf(x[1])][0])]:[];const favor=es.map((e,i)=>a.candidates.includes(e)?(i?'地支':'天干')+'：喜用候選':a.avoid.includes(e)?(i?'地支':'天干')+'：忌神候選':'').filter(Boolean);return '<span>'+v.map(z=>'<br>· '+z.name+'（'+z.source+'）：'+z.desc).join('')+(favor.length?'<span style="display:block;margin-top:6px">'+favor.join('／')+'</span>':'')+(labels.length?'<span style="display:block;margin-top:4px">同柱遇'+labels.join('、')+'，'+(labels.some(l=>['沖','刑','害','破','自刑'].includes(l))?'象徵作用條件有變動，須核實制化，不直接判凶。':'有連結或牽制，合化未確認。')+'</span>':'')+'</span>';}
 
  const annual=stems[mod(year-4,10)]+branches[mod(year-4,12)];
  const pad=n=>String(n).padStart(2,'0');
