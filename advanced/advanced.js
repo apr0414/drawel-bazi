@@ -65,7 +65,7 @@ function advancedReport(ec,p,a,gender,year){
  const i=names.indexOf(source),j=names.indexOf(target), adjacent=i<0||j<0||Math.abs(i-j)===1, dayInvolved=i===2||j===2;
  const clash=all.some(v=>v!==x&&v!==y&&[x,y].some(w=>mod(branches.indexOf(v[1])-branches.indexOf(w[1]),12)===6));
  const ok=seasonal&&visible&&rooted&&!competing&&adjacent&&!dayInvolved&&!clash;
- return (ok?'模型判定：具備合化條件，偏向化'+el+'。':'模型判定：合而不化'+(competing?'（競合）':'')+'，保留原五行。')+'依據：'+[seasonal?'月令支持':'月令不支持',visible?'化神透干':'化神未透',rooted?'化神有根':'化神無根',adjacent?'位置可作用':'原局隔柱',clash?'有沖干擾':'未見相關六沖',dayInvolved?'涉及日主，採保守判定':''].filter(Boolean).join('、')+'。';
+ return '琢玥判定：<strong>'+(ok?'具備合化條件，偏向化'+el+'。':'合而不化'+(competing?'（競合）':'')+'，保留原五行。')+'</strong>';
  }
  function assessAdverse(x,y,label,source,target,others){
  const roles=[x,y].map(v=>element(hidden[branches.indexOf(v[1])][0]));
