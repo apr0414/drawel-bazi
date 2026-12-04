@@ -157,7 +157,6 @@ function advancedReport(ec,p,a,gender,year){
  if(godWeights['傷官']>0&&godWeights['正官']>0&&active.some(g=>['傷官','正官'].includes(g))) {const buffer=w[seal]>=w[output]*.6||w[wealth]>=w[output]*.5;push('傷官見官',buffer?'傷官與正官同現，印星制傷或財星通關具一定力量，衝突象徵較緩。':'傷官與正官同現，制化力量較弱，宜留意職場規範、權責與言語摩擦。');}
  if(active.some(g=>['正官','七殺','食神','傷官'].includes(g))&&w[officer]/sum>=.30)push('官殺過旺','官殺五行'+els[officer]+'（'+role(officer)+'）加權占比較高；'+(w[dm]+w[seal]>=w[officer]?'日主及印星有一定承接力量。':'承接力量較弱，宜留意責任與工作負荷。'));
  if(active.some(g=>['正官','七殺','食神','傷官'].includes(g))&&w[officer]>0&&w[output]>w[officer]+w[wealth]*.5)push('官殺受剋','食傷力量高於官殺及部分通關財星；'+(role(officer)==='忌神'?'忌神受制象徵較突出。':'宜留意制度、職務與權責協調。'));
- if(hits.length)push('刑、沖、破、害引動',[...new Set(hits.map(z=>z.text))].join('、')+'；宜核對合作安排及程序，不單憑合沖推定官非。');
  if(active.some(g=>['正財','偏財','正印','偏印'].includes(g))&&w[wealth]>0&&w[seal]>0&&w[wealth]>w[seal]+w[officer]*.5)push('財破印','財星剋印力量較突出，官殺通關不足；印星為'+role(seal)+'，宜留意資源、文書及支持條件。');
  if(stars(focus,label==='流月'?'month':'annual',p,annual[1]).some(z=>z.name==='官符'))push('官符','宜留意契約、申報、行政程序及文件完整性。');
  return flags.length?'<div style="margin-top:8px">'+(label==='流月'?'':'<strong>官非與職場規範象徵</strong>')+flags.join('')+'</div>':'';
