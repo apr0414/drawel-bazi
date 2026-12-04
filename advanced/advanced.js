@@ -142,6 +142,18 @@ function advancedReport(ec,p,a,gender,year){
  const active=godsOf(focus), hits=interactions(focus,base).filter(z=>['刑','沖','破','害','自刑'].includes(z.label)), flags=[];
  const role=i=>[a.use,a.joy].includes(els[i])?'喜用':a.avoid.includes(els[i])?'忌神':'非主要喜忌';
  const push=(title,desc)=>flags.push('<p><strong>'+title+'：</strong>'+desc+'</p>');
+ const G=k=>godWeights[k]||0, triggered=(...ks)=>active.some(g=>ks.includes(g)), substantial=k=>G(k)>=.6;
+ const pattern=(name,desc)=>push(name,desc);
+ if(substantial('正官')&&substantial('七殺')&&triggered('正官','七殺'))pattern('官殺混雜','正官與七殺並見；'+(w[dm]+w[seal]>=w[officer]?'日主與印星具一定承接力量。':'宜留意多重責任及權責壓力。'));
+ if(substantial('偏印')&&substantial('食神')&&triggered('偏印','食神')&&w[seal]>w[output]&&w[wealth]<w[seal]*.6)pattern('梟印奪食','偏印制食力量較突出，財星制梟力量較弱，象徵成果產出及表達受到牽制。');
+ if(substantial('比肩')+substantial('劫財')>0&&w[wealth]>0&&triggered('比肩','劫財','正財','偏財')&&w[dm]>w[wealth]+w[output]*.5)pattern('比劫奪財','比劫剋財力量較突出，食傷通關不足，宜留意合作分潤及資源競爭。');
+ if(substantial('傷官')&&(substantial('正印')||substantial('偏印'))&&triggered('傷官','正印','偏印')&&w[seal]>=w[output]*.5&&w[output]>=w[seal]*.35)pattern('傷官配印','傷官與印星具一定力量，象徵專業學習與創意表達相互調節；印星為'+role(seal)+'。');
+ if(substantial('食神')&&substantial('七殺')&&triggered('食神','七殺')&&G('食神')>=G('七殺')*.6&&w[dm]+w[seal]>=w[officer]*.7)pattern('食神制殺','食神具制殺力量，日主有一定承接能力，象徵以技能及成果處理責任壓力。');
+ if(substantial('傷官')&&w[wealth]>=.8&&triggered('傷官','正財','偏財')&&w[output]>=w[seal]*.6)pattern('傷官生財','食傷與財星具一定流通條件，象徵創意、技術及成果轉化為資源；財星為'+role(wealth)+'。');
+ if(substantial('七殺')&&(substantial('正印')||substantial('偏印'))&&triggered('七殺','正印','偏印')&&w[seal]>=w[officer]*.4&&w[wealth]<w[seal]+w[officer]*.5)pattern('殺印相生','七殺生印、印生日主具一定流通條件，象徵制度責任與專業支持相連。');
+ if(substantial('傷官')&&G('正官')===0&&G('七殺')===0&&triggered('傷官')&&w[output]/sum>=.25)pattern('傷官傷盡（候選）','食傷力量突出，未見官殺，仍需核實月令及格局條件。');
+ if(w[wealth]/sum>=.28&&w[dm]+w[seal]<w[wealth]&&triggered('正財','偏財','比肩','劫財','正印','偏印'))pattern('財多身弱','財星力量高於日主及印星承接力量，宜留意資源負荷與經營規模。');
+ 
  if(godWeights['傷官']>0&&godWeights['正官']>0&&active.some(g=>['傷官','正官'].includes(g))) {const buffer=w[seal]>=w[output]*.6||w[wealth]>=w[output]*.5;push('傷官見官',buffer?'傷官與正官同現，印星制傷或財星通關具一定力量，衝突象徵較緩。':'傷官與正官同現，制化力量較弱，宜留意職場規範、權責與言語摩擦。');}
  if(active.some(g=>['正官','七殺','食神','傷官'].includes(g))&&w[officer]/sum>=.30)push('官殺過旺','官殺五行'+els[officer]+'（'+role(officer)+'）加權占比較高；'+(w[dm]+w[seal]>=w[officer]?'日主及印星有一定承接力量。':'承接力量較弱，宜留意責任與工作負荷。'));
  if(active.some(g=>['正官','七殺','食神','傷官'].includes(g))&&w[officer]>0&&w[output]>w[officer]+w[wealth]*.5)push('官殺受剋','食傷力量高於官殺及部分通關財星；'+(role(officer)==='忌神'?'忌神受制象徵較突出。':'宜留意制度、職務與權責協調。'));
