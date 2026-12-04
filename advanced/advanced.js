@@ -41,6 +41,7 @@ function advancedReport(ec,p,a,gender,year){
  if(b===lone[2])add('寡宿','象徵私人空間與關係界線。','年支');
  const moving=[['申子辰','巳','亥'],['寅午戌','亥','巳'],['巳酉丑','寅','申'],['亥卯未','申','寅']];
  [0,2].forEach(i=>{const z=moving.find(v=>v[0].includes(p[i][1])),src=i===0?'年支':'日支';if(b===z[1])add('劫煞','象徵資源競合，需留意確認風險。',src);if(b===z[2])add('亡神','象徵注意力與安排的調整。',src);});
+ if(branches.indexOf(b)===mod(branches.indexOf(p[0][1])+4,12))add('官符','象徵文書、規範及程序議題，宜核對合約與申報資料。','年支（歲前五位法）');
  if(yearBranch&&branches.indexOf(b)===mod(branches.indexOf(yearBranch)+6,12))add('歲破','與當年太歲相沖，象徵安排調整。','流年支');
  if(context==='day'){
  if(['庚辰','庚戌','壬辰','戊戌'].includes(x))add('魁罡','特殊日柱象徵，須配合格局，不單獨論吉凶。','日柱');
@@ -124,6 +125,24 @@ function advancedReport(ec,p,a,gender,year){
  const natalEls=new Set(p.flatMap(x=>[element(x[0]),...hidden[branches.indexOf(x[1])].split('').map(element)]));
  const qi=x=>{const v=[0,0,0,0,0];v[els.indexOf(element(x[0]))]+=1;const hs=hidden[branches.indexOf(x[1])].split(''), weights=hs.length===3?[.6,.3,.1]:hs.length===2?[.7,.3]:[1];hs.forEach((t,i)=>v[els.indexOf(element(t))]+=weights[i]);return v;};
  const yearQi=qi(annual), luckQi=lucks.map(qi), monthQi=monthPeriods.map(v=>qi(v.x));
+ function disputeReport(focus,base,label){
+ const chart=[...base,focus], totals=[0,0,0,0,0], godWeights={};
+ chart.forEach(x=>{qi(x).forEach((v,i)=>totals[i]+=v);const hs=hidden[branches.indexOf(x[1])].split(''), ws=hs.length===3?[.6,.3,.1]:hs.length===2?[.7,.3]:[1];[x[0],...hs].forEach((t,i)=>{const g=god(t);godWeights[g]=(godWeights[g]||0)+(i===0?1:ws[i-1]);});});
+ const season=els.indexOf(element(hidden[branches.indexOf((label==='流月'?focus:p[1])[1])][0]));
+ const w=totals.map((v,i)=>v*(i===season?1.5:i===mod(season+1,5)?1.2:i===mod(season+2,5)?.65:.85));
+ const dm=Math.floor(day/2), output=mod(dm+1,5), wealth=mod(dm+2,5), officer=mod(dm+3,5), seal=mod(dm+4,5), sum=w.reduce((a,b)=>a+b,0);
+ const active=godsOf(focus), hits=interactions(focus,base).filter(z=>['刑','沖','破','害','自刑'].includes(z.label)), flags=[];
+ const role=i=>[a.use,a.joy].includes(els[i])?'喜用':a.avoid.includes(els[i])?'忌神':'非主要喜忌';
+ const push=(title,desc)=>flags.push('<p><strong>'+title+'：</strong>'+desc+'</p>');
+ if(godWeights['傷官']>0&&godWeights['正官']>0&&active.some(g=>['傷官','正官'].includes(g))) {const buffer=w[seal]>=w[output]*.6||w[wealth]>=w[output]*.5;push('傷官見官',buffer?'傷官與正官同現，印星制傷或財星通關具一定力量，衝突象徵較緩。':'傷官與正官同現，制化力量較弱，宜留意職場規範、權責與言語摩擦。');}
+ if(active.some(g=>['正官','七殺','食神','傷官'].includes(g))&&w[officer]/sum>=.30)push('官殺過旺','官殺五行'+els[officer]+'（'+role(officer)+'）加權占比較高；'+(w[dm]+w[seal]>=w[officer]?'日主及印星有一定承接力量。':'承接力量較弱，宜留意責任與工作負荷。'));
+ if(active.some(g=>['正官','七殺','食神','傷官'].includes(g))&&w[officer]>0&&w[output]>w[officer]+w[wealth]*.5)push('官殺受剋','食傷力量高於官殺及部分通關財星；'+(role(officer)==='忌神'?'忌神受制象徵較突出。':'宜留意制度、職務與權責協調。'));
+ if(hits.length)push('刑、沖、破、害引動',[...new Set(hits.map(z=>z.text))].join('、')+'；宜核對合作安排及程序，不單憑合沖推定官非。');
+ if(active.some(g=>['正財','偏財','正印','偏印'].includes(g))&&w[wealth]>0&&w[seal]>0&&w[wealth]>w[seal]+w[officer]*.5)push('財破印','財星剋印力量較突出，官殺通關不足；印星為'+role(seal)+'，宜留意資源、文書及支持條件。');
+ if(stars(focus,label==='流月'?'month':'annual',p,annual[1]).some(z=>z.name==='官符'))push('官符','宜留意契約、申報、行政程序及文件完整性。');
+ return flags.length?'<div style="margin-top:8px"><strong>官非與職場規範象徵</strong>'+flags.join('')+'</div>':'';
+ }
+ 
  const healthCandidates=els.flatMap((e,i)=>{if(!natalEls.has(e))return [];const attacker=mod(i+3,5), resource=mod(i+4,5);if([yearQi,...luckQi].some(v=>v[i]+v[resource]>0))return [];return monthPeriods.map((m,j)=>({e,n:m.n,score:yearQi[attacker]+(luckQi.length?Math.max(...luckQi.map(v=>v[attacker])):0)+monthQi[j][attacker]-monthQi[j][i]-monthQi[j][resource]})).filter(v=>v.score>0);}).sort((a,b)=>b.score-a.score);
  const peak=healthCandidates[0], peakMonths=peak?healthCandidates.filter(v=>v.e===peak.e&&Math.abs(v.score-peak.score)<1e-8).map(v=>v.n):[];
  const monthlyHealth=x=>{const v=qi(x);return els.filter((e,i)=>natalEls.has(e)&&v[mod(i+3,5)]>0).map(e=>'<li>'+e+'：對應'+body[e]+'</li>').join('');};
@@ -135,7 +154,7 @@ function advancedReport(ec,p,a,gender,year){
  const roleEls=[...new Set([...annualSpouse.map(element),...annualDay.map(()=>element(hidden[branches.indexOf(annual[1])][0])),...luckRel.flatMap(v=>v.stars.map(element))])];
  const favorable=roleEls.filter(e=>[a.use,a.joy].includes(e)), unfavorable=roleEls.filter(e=>a.avoid.includes(e));
  const romance='<p><b>流年配偶星：</b>'+(annualSpouse.length?annualSpouse.map(t=>t+'（'+god(t)+'）').join('、'):'未見配偶星透干或藏支')+'</p><p><b>婚姻宮（日支）：</b>'+p[2][1]+'；'+linkText(annualDay)+'</p><p><b>流年桃花：</b>'+(peach.length?peach.map(z=>z.name==='桃花'?'咸池（桃花）':z.name).join('、')+'；►象徵認識新朋友、曝光及互動機會增加。':'未見咸池、紅鸞或天喜')+'</p><p><b>大運與流年：</b>'+(luckRel.map(v=>v.x+'：'+(v.stars.map(t=>t+'（'+god(t)+'）').join('、')||'未見配偶星')+'；'+(v.hits.map(z=>z.text).join('、')||'未見直接合沖')).join('；')||'無大運資料')+'</p><p><b>喜忌比對：</b>'+(favorable.length?'喜用五行：'+favorable.join('、')+'。':'')+(unfavorable.length?'忌神五行：'+unfavorable.join('、')+'。':'')+(!favorable.length&&!unfavorable.length?'未見直接喜忌對應。':'')+'</p><p style="color:#50351f;font-weight:700">琢玥綜合判讀：'+(unfavorable.length&&(favorable.length||relJoin.length)?'親密互動與感情課題並存，宜留意溝通。':unfavorable.length||relRisk.length?'摩擦或關係調整象徵較多，宜留意口角及相處界線。':favorable.length&&(annualSpouse.length||relJoin.length||peach.length)?'喜用得助，►象徵較有利於良好互動及親密連結。':peach.length||annualSpouse.length||relJoin.length?'人際與感情互動主題較突出。':'未見明顯感情變動象徵。')+'不代表實際聚散結果。</p>';
- out+='<div class="life">'+[['流年事業',career],['流年健康',health],['流年感情',romance]].map(([t,b])=>'<div><h4>'+t+'</h4>'+b+'</div>').join('')+'</div>';
+ out+='<div class="life">'+[['流年事業',career+(lucks.length?lucks.map(x=>disputeReport(annual,[...p,x],'流年')).join(''):disputeReport(annual,p,'流年'))],['流年健康',health],['流年感情',romance]].map(([t,b])=>'<div><h4>'+t+'</h4>'+b+'</div>').join('')+'</div>';
  const color={木:'青綠色',火:'暖紅色',土:'米黃色',金:'白色／銀色',水:'深藍色'};
  const branchEl=['水','土','木','木','土','火','火','土','金','金','土','水'];
  out+='<h3>十二節氣流月</h3><p>以立春起寅月排列，非國曆每月一日換月。色系依五行受剋與本命喜用候選作象徵搭配。</p>';
