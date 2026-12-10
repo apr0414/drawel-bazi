@@ -117,7 +117,31 @@ function advancedReport(ec,p,a,gender,year){
  out+='<h4>當年大運與交運日期</h4>'+ (relevant.length?relevant.map(({d,i})=>'<p>'+d.getGanZhi()+'：'+boundaryText(i)+' 起，至 '+boundaryText(i+1)+' 交下一運（日期初估）</p>').join(''):'<p>未起運或超出列表。</p>');
  const annualContext=p.concat(relevant.map(v=>v.d.getGanZhi())), annualNames=names.concat(relevant.map(v=>'大運 '+v.d.getGanZhi()));
  out+='<h4>原局與流年合沖刑害</h4><p>'+starText([],annual,annualContext,'流年 '+annual,annualNames)+'</p>'+groupHits(annual,annualContext).map(x=>'<p>'+x+'</p>').join('')+(interactions(annual,annualContext).length?'':'<p>未見本表所列直接作用。</p>');
- out+='<h4>流年神煞與綜合觀察</h4><p>'+starText(stars(annual,'annual',p,annual[1]),annual,annualContext,'流年',annualNames,false)+'</p><p>'+tags[g]+'</p>'+relevant.map(({d})=>'<p>當年大運 '+d.getGanZhi()+' 神煞：'+starText(stars(d.getGanZhi(),'luck',p,annual[1]),d.getGanZhi(),p.concat(annual),'大運 '+d.getGanZhi(),names.concat('流年'))+'</p>').join('')+'<p style="color:#50351f;font-weight:700">流年綜合判讀：'+(()=>{const es=[element(annual[0]),element(hidden[branches.indexOf(annual[1])][0])], good=es.filter(e=>a.candidates.includes(e)).length,bad=es.filter(e=>a.avoid.includes(e)).length;return (good&&bad?'喜忌並見，助力與牽制並存':good?'喜用有助力':bad?'忌神有牽制':'未直接涉及主要喜忌')+'；流年十神為'+g+'，神煞依上列象徵與合沖共同參考，不單獨定吉凶。';})()+'</p>';
+ function annualSynthesis(luck){
+ const extra=luck?[luck]:[], base=analyze(p,extra), next=analyze(p,[...extra,annual]), ctx=p.concat(extra), labels=names.concat(luck?['大運 '+luck]:[]);
+ const starMap=new Map();[[annual,'annual','流年'],...(luck?[[luck,'luck','大運']]:[])].forEach(([x,c,n])=>stars(x,c,p,annual[1]).forEach(z=>{if(!starMap.has(z.name))starMap.set(z.name,[]);const q=starMap.get(z.name);if(!q.includes(n))q.push(n);}));
+ const has=n=>starMap.has(n), noble=[...starMap.keys()].filter(n=>n.includes('貴人')||n==='福星貴人'), risks=[...starMap.keys()].filter(n=>['官符','五鬼','大耗','歲破','劫煞','亡神','羊刃','旬空','血刃'].includes(n));
+ const roles={比肩:'自主經營與合作',劫財:'合作及資源分配',食神:'創作與技能輸出',傷官:'創意、專業表達與自主發展',偏財:'新合作與商務機會',正財:'穩定收入與資源管理',七殺:'責任與競爭',正官:'制度與職務發展',偏印:'研究與策略調整',正印:'學習與支持資源'};
+ const es=element(annual[0]), eb=element(hidden[branches.indexOf(annual[1])][0]), fav=e=>[base.use,base.joy].includes(e), bad=e=>base.avoid.includes(e);
+ const delta=e=>next.percent[els.indexOf(e)]-base.percent[els.indexOf(e)];
+ const acts=interactions(annual,ctx), adverse=acts.filter(z=>['沖','刑','害','破','自刑'].includes(z.label)), joins=acts.filter(z=>['六合','天干五合'].includes(z.label));
+ const luckActs=luck?interactions(luck,p).filter(z=>['沖','刑','害','破','自刑'].includes(z.label)):[];
+ const main=v=>element(hidden[branches.indexOf(v[1])][0]);
+ const favorable=[base.use,base.joy].filter(Boolean), unfavorable=base.avoid;
+ const change=favorable.reduce((n,e)=>n+delta(e),0)-unfavorable.reduce((n,e)=>n+delta(e),0);
+ const favorableStem=fav(es), unfavorableBranch=bad(eb);
+ const combined=change>=3?'五行氣勢變化偏向有利':change<=-3?'五行氣勢變化偏向牽制':'五行氣勢淨變化不明顯';
+ const verdict=favorableStem&&unfavorableBranch?'發揮能力有助力，但落實成果須管理資源與負擔':favorableStem?'以發揮'+roles[g]+'為主要有利方向':bad(es)?'以調整'+roles[g]+'相關壓力為優先':'以'+roles[g]+'為主要年度議題';
+ const parts=[verdict+'。'+combined+'（喜用增減扣除忌神增減：'+change.toFixed(1)+'個百分點），不表示各類事件互相抵銷。'];
+ if(noble.length)parts.push(noble.join('、')+'提供尋求專業協助與合作的傳統象徵'+(unfavorableBranch?'，但貴人所在流年地支屬忌，協助可能伴隨條件、成本或責任，不宜當作阻力已解除':'，可主動建立支持管道')+'。');
+ if(has('華蓋'))parts.push('華蓋與'+g+'共同指向'+(g==='傷官'||g==='食神'?'獨立創作、技術深化與作品呈現':'專注研究及自主安排')+'，宜將專注轉化為可交付成果。');
+ if(joins.length)parts.push('流年'+[...new Set(joins.map(z=>z.text+'（'+labels[z.i]+'）'))].join('、')+'，涉及合作或資源牽連；'+(joins.some(z=>fav(element(ctx[z.i][0])))?'其中涉及喜用天干，須留意其可用性是否受合牽制':'須確認合化條件，不能直接當作助力')+'。');
+ if(adverse.length||luckActs.length)parts.push('歲運摩擦集中於'+[...new Set([...adverse.map(z=>labels[z.i]+' '+z.text),...luckActs.map(z=>names[z.i]+' '+z.text)])].join('、')+'；'+(adverse.some(z=>z.i===2)||luckActs.some(z=>z.i===2)?'宜優先協調親密關係及共同安排。':'宜優先釐清合作條件、責任與既有安排。'));
+ if(risks.length)parts.push(risks.join('、')+'提示需核對文書、支出及行動安排，不以神煞直接預測事件。');
+ if(luck&&luck[1]===annual[1])parts.push('大運與流年同支'+annual[1]+'，'+(unfavorableBranch?'忌神主題重疊，資源與責任管理更值得重視':'同一地支主題重疊')+'，重複神煞不另計為兩份助力。');
+ return '<div><h4>'+(luck?'大運 '+luck+'｜':'')+'流年 '+annual+'</h4><p>神煞：'+([...starMap].map(([n,v])=>n+'（'+v.join('、')+'）').join('；')||'未見本表神煞')+'</p><p>'+parts.join('')+'</p><p style="color:#50351f;font-weight:700">流年綜合結論：'+verdict+'；'+combined+'。'+(unfavorableBranch?'優先控制成本、承諾及資源占用，再擴大成果。':'以可驗證的成果與清楚的合作條件為優先。')+'</p></div>';
+ }
+ out+='<h4>流年神煞與綜合觀察</h4>'+ (relevant.length?relevant.map(({d})=>annualSynthesis(d.getGanZhi())).join(''):annualSynthesis(''));
  const lucks=relevant.map(v=>v.d.getGanZhi()), periods=[{n:'流年 '+annual,x:annual},...lucks.map(x=>({n:'大運 '+x,x}))];
  const adverse=['沖','刑','害','破','自刑'], spouseGods=gender===0?['正官','七殺']:['正財','偏財'];
  const godsOf=x=>[god(x[0]),...hidden[branches.indexOf(x[1])].split('').map(god)];
