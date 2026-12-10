@@ -327,7 +327,7 @@ function climateReport(luck){
  const state=a=>a.use+'／'+a.joy+'；忌 '+a.avoid.join('、')+'；'+(a.specialName||a.regular)+'；'+a.patternState+'；五行 '+a.elements.map((e,i)=>e+a.percent[i].toFixed(1)+'%').join('、');
  const atDate=(y,m,d)=>cycles.findIndex((v,i)=>y*10000+m*100+d>=boundary(i)&&y*10000+m*100+d<boundary(i+1));
  const annualSegments=relevant.map(({d,i})=>({x:d.getGanZhi(),i}));
- const dynYear=annualSegments.length?annualSegments.map(({x,i})=>'<p>'+x+'（'+boundaryText(i)+' 至 '+boundaryText(i+1)+'）<br>大運：'+state(dynamic([x]))+'<br>加入流年：'+state(dynamic([x,annual]))+(x===annual?'；歲運並臨':'')+'</p>').join(''):'<p>'+state(dynamic([annual]))+'</p>';
+ const dynYear=annualSegments.length?annualSegments.map(({x,i})=>'<p><b>'+x+'</b>（'+boundaryText(i)+' 至 '+boundaryText(i+1)+'）<br><b>大運：</b>'+state(dynamic([x]))+'<br><b>加入流年：</b>'+state(dynamic([x,annual]))+(x===annual?'；歲運並臨':'')+'</p>').join(''):'<p>'+state(dynamic([annual]))+'</p>';
  out+='<h3>歲運動態格局與喜用神</h3>'+dynYear;
  const wealthIndex=mod(Math.floor(day/2)+2,5), outputIndex=mod(wealthIndex-1,5), selfIndex=Math.floor(day/2);
  const money=(extra)=>{
