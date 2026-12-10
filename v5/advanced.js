@@ -186,6 +186,30 @@ function climateReport(luck){
  return '<h4>寒暖燥濕與調候健康分析</h4><p>原局：'+n.state+' → 大運：'+b.state+' → 流年：'+v.state+'</p><table class="bazi-table"><thead><tr><th>調候指標</th><th>原局</th><th>大運</th><th>流年</th></tr></thead><tbody>'+['寒','熱','燥','濕'].map((k,i)=>'<tr><th>'+k+'</th><td>'+n.scores[i]+'</td><td>'+b.scores[i]+'</td><td>'+v.scores[i]+'</td></tr>').join('')+'</tbody></table><p>寒暖：'+v.bandT+'，'+change(b.thermal,v.thermal)+'；燥濕：'+v.bandD+'，'+change(b.moisture,v.moisture)+'。</p><p>干支制化：'+(links.map(z=>z.text).join('；')||'未見本表直接作用')+'。合沖可能牽動調候，尚未直接折算至本調候指標。</p><p><strong>調候方向：'+direction+'。</strong>'+ (cultural?'<br>'+cultural+'。':'')+'</p><p>調候分數為自訂文化指標，非體溫、濕度或健康風險數值；不可據此診斷或預測疾病。</p>';
 }
 
+
+ function healthPressure(extra){
+ const seq=[[],...extra.map((_,i)=>extra.slice(0,i+1))], vals=seq.map(x=>analyze(p,x)), climate=seq.map(climateState);
+ const namesStage=['原局','大運','流年','流月'].slice(0,seq.length);
+ if(extra.length&&extra[0]===annual)namesStage.splice(1,1,'流年','流月');
+ const pressure=(a,i)=>a.percent[mod(i+3,5)]-a.percent[i]-.5*a.percent[mod(i+4,5)];
+ const findings=els.flatMap((e,i)=>{
+ const q=vals.map(a=>pressure(a,i)), strength=vals.map(a=>a.percent[i]);
+ const weak=strength[0]<12||q[0]>5, overload=vals[0].avoid.includes(e)&&strength[0]>=30;
+ const series=weak?q:overload?strength:null;if(!series)return [];
+ const increases=series.slice(1).map((v,j)=>v-series[j]);
+ const continuous=increases.length>=2&&increases.every(v=>v>=1)&&series.at(-1)-series[0]>=3;
+ const recent=increases.length>=2&&increases.slice(-2).every(v=>v>=1)&&increases.slice(-2).reduce((a,b)=>a+b,0)>=3;
+ return continuous||recent?[e+'：'+(weak?'原局偏弱或受制':'原局忌神偏旺')+'；'+(continuous?'各階段持續加壓':'最近兩階段連續加壓')+'（'+series.map(v=>v.toFixed(1)).join(' → ')+'）']:[];});
+ const roots=p.map((x,i)=>({x,i,root:[...hidden[branches.indexOf(x[1])]].some(t=>element(t)===element(p[2][0])||a.candidates.includes(element(t)))}));
+ const key=extra.flatMap((x,j)=>interactions(x,p).filter(z=>z.label==='沖'&&(z.i===1||z.i===2||roots[z.i]?.root)).map(z=>x+' 沖 '+names[z.i]+' '+p[z.i]+'（'+(z.i===1?'月令':z.i===2?'日支': '日主或喜用根氣')+'）'));
+ const last=climate.at(-1), prev=climate.at(-2)||last, first=climate[0];
+ const extremes=[['寒暖','thermal','熱','寒'],['燥濕','moisture','燥','濕']].flatMap(([label,k,pos,neg])=>{const x=last[k],y=prev[k],z=first[k];return Math.abs(x)>=1.2?[label+'：'+(x>0?pos:neg)+'氣過重；'+(Math.abs(x)-Math.abs(y)>=.15?'本期加劇':Math.abs(x)-Math.abs(y)<=-.15?'本期緩和但仍偏極端':'持續偏極端')]:Math.abs(x)>=.45&&Math.abs(x)-Math.abs(z)>=.15?[label+'：'+(x>0?pos:neg)+'氣偏重，較原局加劇，未達極端門檻']:[];});
+ return {findings,key,extremes,state:last.state,score:[findings.length>0,key.length>0,extremes.length>0].filter(Boolean).length};
+ }
+ function healthPressureHtml(extra){
+ const v=healthPressure(extra);return '<div style="border-top:1px solid #c7b79c;padding-top:8px"><p><strong>連續加壓期：</strong>'+ (v.findings.join('；')||'未觸發連續加壓門檻')+'</p><p><strong>觸動關鍵節位：</strong>'+ (v.key.join('；')||'未見月令、日支或重要根氣直接逢沖')+'</p><p><strong>寒暖燥濕：</strong>'+v.state+'；'+(v.extremes.join('；')||'未觸發調候極端或加劇門檻')+'</p><p><strong>綜合判讀：</strong>'+ (v.score>=2?'多項命理失衡象徵同時出現':v.score===1?'單項命理失衡象徵較突出':'未觸發本表三項門檻')+'。此為文化指標，非身體失調或疾病風險判定。</p></div>';
+ }
+
  const healthReport=(luck)=>{
  const base=analyze(p,luck?[luck]:[]), next=analyze(p,[...(luck?[luck]:[]),annual]), original=analyze(p);
  const context=p.concat(luck?[luck]:[]), labels=names.concat(luck?['大運 '+luck]:[]);
@@ -199,7 +223,7 @@ function climateReport(luck){
  const relief=next.percent[resource]-base.percent[resource]>=3||next.percent[i]-base.percent[i]>=3;
  return {e,i,before,after,change,natalWeak,worsened,newWeak,avoidRise,relief,score:Math.max(worsened?change+5:0,newWeak?change:0,avoidRise?next.percent[i]-base.percent[i]+3:0)};}).filter(v=>v.score>0).sort((a,b)=>b.score-a.score);
  const links=hits.map(z=>labels[z.i]+' '+context[z.i]+'：'+z.text).concat(groupsNow);
- return '<div><h4>'+(luck?'大運 '+luck+'｜流年 '+annual:'流年 '+annual)+'</h4><p><strong>原局、大運與流年干支作用：</strong>'+ (links.join('；')||'未見本表直接合沖刑破害')+'</p><p><strong>五行氣勢變化（原局 → 加入大運 → 加入流年）：</strong>'+els.map((e,i)=>e+' '+original.percent[i].toFixed(1)+'% → '+base.percent[i].toFixed(1)+'% → '+next.percent[i].toFixed(1)+'%').join('；')+'</p>'+ (rows.length?rows.map(v=>'<p><strong>'+v.e+'：'+[v.worsened?(v.natalWeak?'原局偏弱或受制，流年加重':'大運已有失衡，流年加重'):'',v.newWeak?'流年新增受制傾向':'',v.avoidRise?'原局或大運忌神氣勢進一步增強':''].filter(Boolean).join('、')+'</strong><br>相剋壓力指標：'+v.before.toFixed(1)+' → '+v.after.toFixed(1)+'；'+(v.relief?'同時見生扶增強，仍需綜合制化':'未見明顯新增生扶（依本表門檻）')+'。<br>傳統五行對應：'+body[v.e]+'。</p>').join(''):'<p>未觸發原有失衡加劇或忌神過旺的量化門檻。</p>')+'<p style="color:#50351f;font-weight:700">綜合判讀：'+(rows.length?'當年以'+rows.map(v=>v.e).join('、')+'的五行失衡象徵較突出；宜維持規律作息及一般健康照護。':'未見本表所定明顯加劇條件；不代表健康風險較低。')+'</p>'+climateReport(luck)+'</div>';
+ return '<div><h4>'+(luck?'大運 '+luck+'｜流年 '+annual:'流年 '+annual)+'</h4><p><strong>原局、大運與流年干支作用：</strong>'+ (links.join('；')||'未見本表直接合沖刑破害')+'</p><p><strong>五行氣勢變化（原局 → 加入大運 → 加入流年）：</strong>'+els.map((e,i)=>e+' '+original.percent[i].toFixed(1)+'% → '+base.percent[i].toFixed(1)+'% → '+next.percent[i].toFixed(1)+'%').join('；')+'</p>'+ (rows.length?rows.map(v=>'<p><strong>'+v.e+'：'+[v.worsened?(v.natalWeak?'原局偏弱或受制，流年加重':'大運已有失衡，流年加重'):'',v.newWeak?'流年新增受制傾向':'',v.avoidRise?'原局或大運忌神氣勢進一步增強':''].filter(Boolean).join('、')+'</strong><br>相剋壓力指標：'+v.before.toFixed(1)+' → '+v.after.toFixed(1)+'；'+(v.relief?'同時見生扶增強，仍需綜合制化':'未見明顯新增生扶（依本表門檻）')+'。<br>傳統五行對應：'+body[v.e]+'。</p>').join(''):'<p>未觸發原有失衡加劇或忌神過旺的量化門檻。</p>')+'<p style="color:#50351f;font-weight:700">綜合判讀：'+(rows.length?'當年以'+rows.map(v=>v.e).join('、')+'的五行失衡象徵較突出；宜維持規律作息及一般健康照護。':'未見本表所定明顯加劇條件；不代表健康風險較低。')+'</p>'+climateReport(luck)+healthPressureHtml([...(luck?[luck]:[]),annual])+'</div>';
  };
  const health=(lucks.length?lucks.map(healthReport).join(''):healthReport(''))+'<p>以上為傳統五行文化對照，非醫學風險評估；干支合沖與五行比例不能預測器官疾病。</p>';
  const spouseStems=x=>[x[0],...hidden[branches.indexOf(x[1])].split('')].filter(t=>spouseGods.includes(god(t)));
@@ -228,7 +252,7 @@ function climateReport(luck){
  out+='<h3>十二節氣流月</h3><p>以立春起寅月排列，非國曆每月一日換月。色系依當期重新計算的用神、喜神及其陰陽藏干加權缺口搭配。</p>';
  const jieNames=['立春','驚蟄','清明','立夏','芒種','小暑','立秋','白露','寒露','立冬','大雪','小寒'];
  function jieDate(i){const y=year+(i===11?1:0),m=(i+1)%12+1;const table=Solar.fromYmd(y,m,15).getLunar().getJieQiTable();if(year===2027&&i===1)return '3月6日';if(year===2027&&i===4)return '6月6日';const q=Object.values(table).find(q=>q.getYear()===y&&q.getMonth()===m&&q===table[jieNames[i]]);if(q)return m+'月'+q.getDay()+'日';for(let d=1;d<=10;d++){const l=Solar.fromYmd(y,m,d).getLunar();if(l.getJieQi()===jieNames[i])return m+'月'+d+'日';}return '日期待核';}
- for(let i=0;i<12;i++){const b=mod(i+2,12), st=mod((stems.indexOf(annual[0])%5)*2+2+i,10), x=stems[st]+branches[b], mh=interactions(x,p), ah=interactions(x,[annual]), combined=mh.concat(ah), dominant=branchEl[b], controlled=els[mod(els.indexOf(dominant)+2,5)];out+='<div style="border-bottom:1px solid #c7b79c;padding:10px 0"><strong>'+['立春','驚蟄','清明','立夏','芒種','小暑','立秋','白露','寒露','立冬','大雪','小寒'][i]+'起｜'+x+'月｜'+jieDate(i)+'</strong><p>流月神煞及干支作用：'+starText(stars(x,'month',p,annual[1]),x,p.concat(annual,...relevant.map(v=>v.d.getGanZhi())),'流月 '+x,names.concat('流年',...relevant.map(v=>'大運 '+v.d.getGanZhi())))+'</p>'+ (lucks.length?lucks.map(v=>disputeReport(x,[...p,annual,v],'流月')).join(''):disputeReport(x,[...p,annual],'流月'))+(()=>{const m=(i+1)%12+1,y=year+(i===11?1:0),k=atDate(y,m,15),l=k>=0?[cycles[k].getGanZhi()]:[],extra=[...l,annual,x];return '<p>當月動態：'+state(dynamic(extra))+'</p>'+starContext(x,extra)+lucky(extra);})()+'<p><strong>流月健康小叮嚀：</strong></p><ul>'+ (monthlyHealth(x)||'<li>未見直接相剋</li>')+'</ul><p>僅供傳統五行文化參考，日常留意身體狀況</p></div>';}
+ for(let i=0;i<12;i++){const b=mod(i+2,12), st=mod((stems.indexOf(annual[0])%5)*2+2+i,10), x=stems[st]+branches[b], mh=interactions(x,p), ah=interactions(x,[annual]), combined=mh.concat(ah), dominant=branchEl[b], controlled=els[mod(els.indexOf(dominant)+2,5)];out+='<div style="border-bottom:1px solid #c7b79c;padding:10px 0"><strong>'+['立春','驚蟄','清明','立夏','芒種','小暑','立秋','白露','寒露','立冬','大雪','小寒'][i]+'起｜'+x+'月｜'+jieDate(i)+'</strong><p>流月神煞及干支作用：'+starText(stars(x,'month',p,annual[1]),x,p.concat(annual,...relevant.map(v=>v.d.getGanZhi())),'流月 '+x,names.concat('流年',...relevant.map(v=>'大運 '+v.d.getGanZhi())))+'</p>'+ (lucks.length?lucks.map(v=>disputeReport(x,[...p,annual,v],'流月')).join(''):disputeReport(x,[...p,annual],'流月'))+(()=>{const m=(i+1)%12+1,y=year+(i===11?1:0),k=atDate(y,m,15),l=k>=0?[cycles[k].getGanZhi()]:[],extra=[...l,annual,x];return '<p>當月動態：'+state(dynamic(extra))+'</p>'+starContext(x,extra)+lucky(extra)+healthPressureHtml(extra);})()+'<p><strong>流月健康小叮嚀：</strong></p><ul>'+ (monthlyHealth(x)||'<li>未見直接相剋</li>')+'</ul><p>僅供傳統五行文化參考，日常留意身體狀況</p></div>';}
  
  return out;
 }
