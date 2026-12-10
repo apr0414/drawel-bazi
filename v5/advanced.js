@@ -328,17 +328,17 @@ function climateReport(luck){
  out+='<h3>歲運動態格局與喜用神</h3>'+dynYear;
  const wealthIndex=mod(Math.floor(day/2)+2,5), outputIndex=mod(wealthIndex-1,5), selfIndex=Math.floor(day/2);
  const money=(extra)=>{
- const v=dynamic(extra),q=v.percent,w=q[wealthIndex],support=q[selfIndex]+q[mod(selfIndex-1,5)],gen=q[outputIndex],vault=v.structure.filter(t=>t.includes('財庫'));
+ const v=dynamic(extra),q=v.percent,w=q[wealthIndex],support=q[selfIndex]+q[mod(selfIndex-1,5)],gen=q[outputIndex],vaultBranch={木:'未',火:'戌',土:'戌',金:'丑',水:'辰'}[els[wealthIndex]], vaultHits=p.concat(extra).filter(t=>t[1]===vaultBranch), vault=v.structure.filter(t=>t.startsWith(vaultBranch+'庫'));
  const earn=gen>=15&&w>=12, carry=support>=w, compete=q[selfIndex]>w+gen*.5, el=els[wealthIndex], favor=v.avoid.includes(el)?'忌神':v.candidates.includes(el)?'喜用':'非主要喜忌';
  const conclusion=[
- earn?'食傷具生財條件，適合將專業、技術或成果轉化為收入':'食傷生財流通條件較弱，宜先建立穩定收入來源',
- carry?'印比具一定承財力量，可著重資源配置':'財星氣勢高於印比承接力量，收入機會可能伴隨成本、資金占用及責任增加',
- compete?'比劫競財條件出現，合作分潤與資源競爭值得留意':'未觸發比劫競財門檻，惟仍須透過預算及現金流管理才能留存資金',
- favor==='忌神'?'財星為忌，財氣旺不等於淨利增加，宜優先控制經營負荷':favor==='喜用'?'財星為喜用，可在承載能力許可下善用資源':'財星非主要喜忌，仍須依生財與承財條件評估',
- vault.length?'財庫相關結構已列出，仍須核實開閉及制化，不直接視為可得財富':'本表未列出財庫支，不代表無法累積財富'
+ earn?'食傷具生財條件，<b>適合將專業、技術或成果轉化為收入。</b>':'食傷生財流通條件較弱，宜先建立穩定收入來源',
+ carry?'印比具一定承財力量，可著重資源配置':'財星氣勢高於印比承接力量，<b>收入機會可能伴隨成本、資金占用及責任增加。</b>',
+ compete?'比劫競財條件出現，合作分潤與資源競爭值得留意':'未觸發比劫競財門檻，惟仍<b>須透過預算及現金流管理才能留存資金。</b>',
+ favor==='忌神'?'財星為忌，財氣旺不等於淨利增加，<b>宜優先控制經營負荷。</b>':favor==='喜用'?'財星為喜用，可在承載能力許可下善用資源':'財星非主要喜忌，仍須依生財與承財條件評估',
+ vaultHits.length?'財庫支為'+vaultBranch+'，命局與歲運見'+vaultHits.join('、')+'；'+(vault.join('；')||'未見本表開閉判讀')+'，不直接視為可得財富':'財庫支為'+vaultBranch+'，原局及當期歲運未見此支，不代表無法累積財富'
  ];
  const final=earn&&!carry?'整體偏向有生財條件、承財較吃力；'+(compete?'守財亦有競爭牽制':'守財未見明顯比劫競財訊號')+'。宜以實際利潤、回款及資金留存為優先，再評估擴張。':earn&&carry?'整體生財與承財條件較完整；'+(compete?'仍須優先處理分潤及資源競爭。':'可著重穩定收入及資金留存。')+(favor==='忌神'?'財為忌，仍不宜過度擴張。':''):!carry?'整體生財流通及承財條件均有牽制，宜先穩定收入、降低固定負擔。':'承財具一定條件，但生財流通較弱，宜先改善收入來源及成果轉化。';
- return '<p>財星氣勢：'+w.toFixed(1)+'%；食傷：'+gen.toFixed(1)+'%；印比：'+support.toFixed(1)+'%。</p><p>①生財：'+(earn?'食傷生財條件較明顯':'生財流通條件較弱')+'<br>②承財：'+(carry?'印比承接較充足':'財星負荷較重')+'<br>③守財：'+(compete?'比劫競財候選':'未觸發比劫競財門檻')+'。</p><p>財星喜忌：'+favor+'；'+(vault.join('；')||'未見財庫支')+'。</p><p style="color:#50351f;font-weight:700">綜合：'+conclusion.join('。')+'。'+final+'</p><p style="font-size:12px;color:#857664;font-weight:400">此為傳統命理象徵，不代表實際收益。</p>';
+ return '<p>財星氣勢：'+w.toFixed(1)+'%；食傷：'+gen.toFixed(1)+'%；印比：'+support.toFixed(1)+'%。</p><p>①生財：'+(earn?'食傷生財條件較明顯':'生財流通條件較弱')+'<br>②承財：'+(carry?'印比承接較充足':'財星負荷較重')+'<br>③守財：'+(compete?'比劫競財候選':'未觸發比劫競財門檻')+'。</p><p>財星喜忌：'+favor+'；'+('財庫支：'+vaultBranch+(els[wealthIndex]==='土'?'（火土同庫取戌）':'')+'；'+(vaultHits.length?'已見 '+vaultHits.join('、'):'未見財庫支'))+'。</p><p>綜合：</p>'+conclusion.map(t=>'<p>'+ (t.endsWith('</b>')?t:t+'。')+'</p>').join('')+'<p style="color:#50351f;font-weight:700">'+final+'</p><p style="font-size:12px;color:#857664;font-weight:400">此為傳統命理象徵，不代表實際收益。</p>';
  };
  out+='<h3>流年財運</h3>'+(annualSegments.length?annualSegments.map(({x})=>'<h4>大運 '+x+'</h4>'+money([x,annual])).join(''):money([annual]));
  const starContext=(x,extra)=>{const z=stars(x,'month',p,annual[1]), v=dynamic(extra), hits=interactions(x,p.concat(extra.slice(0,-1))), adverse=hits.some(t=>['沖','刑','害','破','自刑'].includes(t.label)), good=z.filter(t=>/貴人|祿神|天喜|金輿/.test(t.name)), risk=z.filter(t=>/劫煞|亡神|羊刃|血刃|官符|五鬼|大耗|歲破/.test(t.name));return (good.length||risk.length)?'<p>神煞交互：'+(good.length?good.map(t=>t.name).join('、')+(adverse?'受合沖刑害牽動，助力待核':'具輔助象徵'):'')+(risk.length?'；'+risk.map(t=>t.name).join('、')+(good.length?'，同見貴人救應候選，非直接解煞':'，宜留意相應事項'):'')+'；當期喜用 '+v.use+'、'+v.joy+'。</p>':'';};
