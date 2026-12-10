@@ -165,6 +165,27 @@ function advancedReport(ec,p,a,gender,year){
  const healthCandidates=els.flatMap((e,i)=>{if(!natalEls.has(e))return [];const attacker=mod(i+3,5), resource=mod(i+4,5);if([yearQi,...luckQi].some(v=>v[i]+v[resource]>0))return [];return monthPeriods.map((m,j)=>({e,n:m.n,score:yearQi[attacker]+(luckQi.length?Math.max(...luckQi.map(v=>v[attacker])):0)+monthQi[j][attacker]-monthQi[j][i]-monthQi[j][resource]})).filter(v=>v.score>0);}).sort((a,b)=>b.score-a.score);
  const peak=healthCandidates[0], peakMonths=peak?healthCandidates.filter(v=>v.e===peak.e&&Math.abs(v.score-peak.score)<1e-8).map(v=>v.n):[];
  const monthlyHealth=x=>{const v=qi(x), details={木:'對應<strong>肝、膽</strong>，五官為<strong>目（眼睛）</strong>，五體為<strong>筋</strong>。主疏泄與條達。',火:'對應<strong>心、小腸</strong>，五官為<strong>舌</strong>，五體為<strong>脈</strong>。主推動血液運行與心神。',土:'對應<strong>脾、胃</strong>，五官為<strong>口</strong>，五體為<strong>肉（肌肉）</strong>。主運化水穀與吸收營養。',金:'對應<strong>肺、大腸</strong>，五官為<strong>鼻</strong>，五體為<strong>皮毛</strong>。主呼吸吐納與宣發肅降。',水:'對應<strong>腎、膀胱</strong>，五官為<strong>耳</strong>，五體為<strong>骨</strong>。主藏精與調節水液代謝。'};return els.filter((e,i)=>natalEls.has(e)&&v[mod(i+3,5)]>0).map(e=>'<li style="margin:5px 0"><strong>'+e+'</strong>：'+details[e]+'</li>').join('');};
+
+// 調候文化指標：雙軸獨立計分，不作醫學評估。
+function climateState(extra=[]){
+ const stemClimate=[ [0,-.3],[0,-.5],[2,1.5],[1.5,1],[.5,1],[0,.2],[-.4,.7],[-.5,.8],[-1.8,-1.7],[-1.5,-2] ];
+ const branchClimate=[[ -2,-2],[-1.6,-1.5],[.2,-.3],[.5,-.5],[.3,-1.5],[2,1.5],[2.5,2],[1.5,1.6],[-.2,.7],[-.5,1.2],[-.2,1.8],[-2,-1.8]];
+ const all=p.concat(extra), season=branchClimate[branches.indexOf(p[1][1])];let t=season[0]*2.5,d=season[1]*2.5,w=2.5;
+ all.forEach((x,i)=>{const sw=[1,1.3,1,1,1.2,.8,.5][i]||.5,bw=[1,2.6,1.6,1.2,1.2,.8,.5][i]||.5;const st=stemClimate[stems.indexOf(x[0])],br=branchClimate[branches.indexOf(x[1])];t+=st[0]*sw+br[0]*bw;d+=st[1]*sw+br[1]*bw;w+=sw+bw;});
+ const thermal=t/w, moisture=d/w, band=x=>Math.abs(x)>=1.2?'過重':Math.abs(x)>=.45?'偏重':'平衡';
+ const state=[Math.abs(thermal)>=.45?(thermal>0?'熱':'寒'):'',Math.abs(moisture)>=.45?(moisture>0?'燥':'濕'):''].join('')||'相對平衡';
+ const score=x=>Math.round(Math.min(100,Math.max(0,x/2.5*100)));
+ return {thermal,moisture,state,bandT:band(thermal),bandD:band(moisture),scores:[score(-thermal),score(thermal),score(moisture),score(-moisture)]};
+}
+function climateReport(luck){
+ const extra=luck?[luck]:[],n=climateState(),b=climateState(extra),v=climateState([...extra,annual]);
+ const change=(x,y)=>Math.abs(y)-Math.abs(x)>=.15?'失衡加重':Math.abs(x)-Math.abs(y)>=.15?'失衡緩和':'變化不明顯';
+ const direction=[v.thermal>=.45?'降熱':v.thermal<=-.45?'暖局':'',v.moisture>=.45?'潤燥':v.moisture<=-.45?'疏濕':''].filter(Boolean).join('、')||'維持平衡';
+ const cultural=[v.thermal<=-.45?'寒：陽氣與水液的傳統象徵':v.thermal>=.45?'熱：心火與津液的傳統象徵':'',v.moisture>=.45?'燥：肺與津液的傳統象徵':v.moisture<=-.45?'濕：脾胃與水液的傳統象徵':''].filter(Boolean).join('；');
+ const links=interactions(annual,p.concat(extra)).filter(z=>['天干五合','六合','沖','刑','害','破','自刑'].includes(z.label));
+ return '<h4>寒暖燥濕與調候健康分析</h4><p>原局：'+n.state+' → 大運：'+b.state+' → 流年：'+v.state+'</p><table class="bazi-table"><thead><tr><th>調候指標</th><th>原局</th><th>大運</th><th>流年</th></tr></thead><tbody>'+['寒','熱','燥','濕'].map((k,i)=>'<tr><th>'+k+'</th><td>'+n.scores[i]+'</td><td>'+b.scores[i]+'</td><td>'+v.scores[i]+'</td></tr>').join('')+'</tbody></table><p>寒暖：'+v.bandT+'，'+change(b.thermal,v.thermal)+'；燥濕：'+v.bandD+'，'+change(b.moisture,v.moisture)+'。</p><p>干支制化：'+(links.map(z=>z.text).join('；')||'未見本表直接作用')+'。合沖可能牽動調候，尚未直接折算至本調候指標。</p><p><strong>調候方向：'+direction+'。</strong>'+ (cultural?'<br>'+cultural+'。':'')+'</p><p>調候分數為自訂文化指標，非體溫、濕度或健康風險數值；不可據此診斷或預測疾病。</p>';
+}
+
  const healthReport=(luck)=>{
  const base=analyze(p,luck?[luck]:[]), next=analyze(p,[...(luck?[luck]:[]),annual]), original=analyze(p);
  const context=p.concat(luck?[luck]:[]), labels=names.concat(luck?['大運 '+luck]:[]);
@@ -178,7 +199,7 @@ function advancedReport(ec,p,a,gender,year){
  const relief=next.percent[resource]-base.percent[resource]>=3||next.percent[i]-base.percent[i]>=3;
  return {e,i,before,after,change,natalWeak,worsened,newWeak,avoidRise,relief,score:Math.max(worsened?change+5:0,newWeak?change:0,avoidRise?next.percent[i]-base.percent[i]+3:0)};}).filter(v=>v.score>0).sort((a,b)=>b.score-a.score);
  const links=hits.map(z=>labels[z.i]+' '+context[z.i]+'：'+z.text).concat(groupsNow);
- return '<div><h4>'+(luck?'大運 '+luck+'｜流年 '+annual:'流年 '+annual)+'</h4><p><strong>原局、大運與流年干支作用：</strong>'+ (links.join('；')||'未見本表直接合沖刑破害')+'</p><p><strong>五行氣勢變化（原局 → 加入大運 → 加入流年）：</strong>'+els.map((e,i)=>e+' '+original.percent[i].toFixed(1)+'% → '+base.percent[i].toFixed(1)+'% → '+next.percent[i].toFixed(1)+'%').join('；')+'</p>'+ (rows.length?rows.map(v=>'<p><strong>'+v.e+'：'+[v.worsened?(v.natalWeak?'原局偏弱或受制，流年加重':'大運已有失衡，流年加重'):'',v.newWeak?'流年新增受制傾向':'',v.avoidRise?'原局或大運忌神氣勢進一步增強':''].filter(Boolean).join('、')+'</strong><br>相剋壓力指標：'+v.before.toFixed(1)+' → '+v.after.toFixed(1)+'；'+(v.relief?'同時見生扶增強，仍需綜合制化':'未見明顯新增生扶（依本表門檻）')+'。<br>傳統五行對應：'+body[v.e]+'。</p>').join(''):'<p>未觸發原有失衡加劇或忌神過旺的量化門檻。</p>')+'<p style="color:#50351f;font-weight:700">綜合判讀：'+(rows.length?'當年以'+rows.map(v=>v.e).join('、')+'的五行失衡象徵較突出；宜維持規律作息及一般健康照護。':'未見本表所定明顯加劇條件；不代表健康風險較低。')+'</p></div>';
+ return '<div><h4>'+(luck?'大運 '+luck+'｜流年 '+annual:'流年 '+annual)+'</h4><p><strong>原局、大運與流年干支作用：</strong>'+ (links.join('；')||'未見本表直接合沖刑破害')+'</p><p><strong>五行氣勢變化（原局 → 加入大運 → 加入流年）：</strong>'+els.map((e,i)=>e+' '+original.percent[i].toFixed(1)+'% → '+base.percent[i].toFixed(1)+'% → '+next.percent[i].toFixed(1)+'%').join('；')+'</p>'+ (rows.length?rows.map(v=>'<p><strong>'+v.e+'：'+[v.worsened?(v.natalWeak?'原局偏弱或受制，流年加重':'大運已有失衡，流年加重'):'',v.newWeak?'流年新增受制傾向':'',v.avoidRise?'原局或大運忌神氣勢進一步增強':''].filter(Boolean).join('、')+'</strong><br>相剋壓力指標：'+v.before.toFixed(1)+' → '+v.after.toFixed(1)+'；'+(v.relief?'同時見生扶增強，仍需綜合制化':'未見明顯新增生扶（依本表門檻）')+'。<br>傳統五行對應：'+body[v.e]+'。</p>').join(''):'<p>未觸發原有失衡加劇或忌神過旺的量化門檻。</p>')+'<p style="color:#50351f;font-weight:700">綜合判讀：'+(rows.length?'當年以'+rows.map(v=>v.e).join('、')+'的五行失衡象徵較突出；宜維持規律作息及一般健康照護。':'未見本表所定明顯加劇條件；不代表健康風險較低。')+'</p>'+climateReport(luck)+'</div>';
  };
  const health=(lucks.length?lucks.map(healthReport).join(''):healthReport(''))+'<p>以上為傳統五行文化對照，非醫學風險評估；干支合沖與五行比例不能預測器官疾病。</p>';
  const spouseStems=x=>[x[0],...hidden[branches.indexOf(x[1])].split('')].filter(t=>spouseGods.includes(god(t)));
