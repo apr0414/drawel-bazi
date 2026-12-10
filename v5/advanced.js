@@ -132,13 +132,20 @@ function advancedReport(ec,p,a,gender,year){
  const favorableStem=fav(es), unfavorableBranch=bad(eb);
  const combined=change>=3?'五行氣勢變化偏向有利':change<=-3?'五行氣勢變化偏向牽制':'五行氣勢淨變化不明顯';
  const verdict=favorableStem&&unfavorableBranch?'發揮能力有助力，但落實成果須管理資源與負擔':favorableStem?'以發揮'+roles[g]+'為主要有利方向':bad(es)?'以調整'+roles[g]+'相關壓力為優先':'以'+roles[g]+'為主要年度議題';
- const parts=[verdict+'。'+combined+'（喜用增減扣除忌神增減：'+change.toFixed(1)+'個百分點），不表示各類事件互相抵銷。'];
- if(noble.length)parts.push(noble.join('、')+'提供尋求專業協助與合作的傳統象徵'+(unfavorableBranch?'，但貴人所在流年地支屬忌，協助可能伴隨條件、成本或責任，不宜當作阻力已解除':'，可主動建立支持管道')+'。');
- if(has('華蓋'))parts.push('華蓋與'+g+'共同指向'+(g==='傷官'||g==='食神'?'獨立創作、技術深化與作品呈現':'專注研究及自主安排')+'，宜將專注轉化為可交付成果。');
- if(joins.length)parts.push('流年'+[...new Set(joins.map(z=>z.text+'（'+labels[z.i]+'）'))].join('、')+'，涉及合作或資源牽連；'+(joins.some(z=>fav(element(ctx[z.i][0])))?'其中涉及喜用天干，須留意其可用性是否受合牽制':'須確認合化條件，不能直接當作助力')+'。');
+ const parts=[verdict+'。<br>'+combined+'（喜用增減扣除忌神增減：'+change.toFixed(1)+'個百分點）。'];
+ if(noble.length)parts.push(noble.join('、')+'提供尋求專業協助與合作的傳統象徵'+(unfavorableBranch?'，但貴人所在流年地支屬忌<br>➤協助可能伴隨條件、成本或責任':'，可主動建立支持管道')+'。');
+ if(has('華蓋'))parts.push('華蓋與'+g+'共同指向'+(g==='傷官'||g==='食神'?'獨立創作、技術深化與作品呈現':'專注研究及自主安排')+'，<br>➤可將專注轉化為可交付成果。');
+ if(joins.length){
+ const details=next.details.find(t=>t.startsWith('合沖：'))||'',seen=new Set();
+ joins.forEach(z=>{const y=ctx[z.i],st=z.label==='天干五合',pair=(st?['甲己','乙庚','丙辛','丁壬','戊癸']:['子丑','寅亥','卯戌','辰酉','巳申','午未']).find(t=>t.includes(annual[st?0:1])&&t.includes(y[st?0:1]));if(!pair||seen.has(z.label+pair))return;seen.add(z.label+pair);
+ const line=details.split('；').find(t=>t.includes((st?'天干五合':'地支六合')+' '+pair+' →'))||'',rate=Number((line.match(/模型調整 (\d+)%/)||[])[1]||0),target=(line.match(/→ ([木火土金水])/)||[])[1],useful=[...new Set([st?element(annual[0]):main(annual),st?element(y[0]):main(y)])].filter(fav);
+ const effect=line.includes('部分轉移')?'原氣部分轉為'+target+'，'+(fav(target)?'化神屬喜用，轉化方向有利':bad(target)?'化神屬忌，轉化方向形成牽制':'化神非主要喜忌'):rate?'合而不化，原氣折減'+rate+'%；'+(useful.length?'參與合局的喜用'+useful.join('、')+'受到牽制':'未直接折減主要喜用原氣'):'本次未另計合絆折減';
+ parts.push('流年'+z.text+'（'+labels[z.i]+'）<br>➤'+effect+'。'+(useful.length?'加入流年後'+useful.map(e=>e+'氣勢'+(delta(e)>=0?'增加':'減少')+Math.abs(delta(e)).toFixed(1)+'個百分點').join('、')+'；'+(useful.every(e=>delta(e)>=0)?'相關喜用整體氣勢仍獲補充。':useful.every(e=>delta(e)<0)?'相關喜用整體氣勢下降。':'相關喜用氣勢增減不同。'):''));
+ });
+ }
  if(adverse.length||luckActs.length)parts.push('歲運摩擦集中於'+[...new Set([...adverse.map(z=>labels[z.i]+' '+z.text),...luckActs.map(z=>names[z.i]+' '+z.text)])].join('、')+'；'+(adverse.some(z=>z.i===2)||luckActs.some(z=>z.i===2)?'宜優先協調親密關係及共同安排。':'宜優先釐清合作條件、責任與既有安排。'));
  if(risks.length)parts.push(risks.join('、')+'提示需核對文書、支出及行動安排，不以神煞直接預測事件。');
- if(luck&&luck[1]===annual[1])parts.push('大運與流年同支'+annual[1]+'，'+(unfavorableBranch?'忌神主題重疊，資源與責任管理更值得重視':'同一地支主題重疊')+'，重複神煞不另計為兩份助力。');
+ if(luck&&luck[1]===annual[1])parts.push('大運與流年同支'+annual[1]+'，'+(unfavorableBranch?'忌神主題重疊，<br>➤資源與責任管理更值得重視':'同一地支主題重疊')+'。');
  return '<div><h4>'+(luck?'大運 '+luck+'｜':'')+'流年 '+annual+'</h4><p>神煞：'+([...starMap].map(([n,v])=>n+'（'+v.join('、')+'）').join('；')||'未見本表神煞')+'</p><p>'+parts.join('')+'</p><p style="color:#50351f;font-weight:700">流年綜合結論：'+verdict+'；'+combined+'。'+(unfavorableBranch?'優先控制成本、承諾及資源占用，再擴大成果。':'以可驗證的成果與清楚的合作條件為優先。')+'</p></div>';
  }
  out+='<h4>流年神煞與綜合觀察</h4>'+ (relevant.length?relevant.map(({d})=>annualSynthesis(d.getGanZhi())).join(''):annualSynthesis(''));
@@ -300,14 +307,17 @@ function climateReport(luck){
  const links=hits.map(z=>labels[z.i]+' '+context[z.i]+'：'+z.text).concat(groupsNow);
  return '<div><h4>'+(luck?'大運 '+luck+'｜流年 '+annual:'流年 '+annual)+'</h4><p><strong>原局、大運與流年干支作用：</strong>'+ (links.join('；')||'未見本表直接合沖刑破害')+'</p><p><strong>五行氣勢變化（原局 → 加入大運 → 加入流年）：</strong>'+els.map((e,i)=>e+' '+original.percent[i].toFixed(1)+'% → '+base.percent[i].toFixed(1)+'% → '+next.percent[i].toFixed(1)+'%').join('；')+'</p>'+ (rows.length?rows.map(v=>'<p class="health-alert"><strong>'+v.e+'：'+[v.worsened?(v.natalWeak?'原局偏弱或受制，流年加重':'大運已有失衡，流年加重'):'',v.newWeak?'流年新增受制傾向':'',v.avoidRise?'原局或大運忌神氣勢進一步增強':''].filter(Boolean).join('、')+'</strong><br>相剋壓力指標：'+v.before.toFixed(1)+' → '+v.after.toFixed(1)+'；'+(v.relief?'同時見生扶增強，仍需綜合制化':'未見明顯新增生扶（依本表門檻）')+'。<br>傳統五行對應：'+body[v.e]+'。</p>').join(''):'<p>未觸發原有失衡加劇或忌神過旺的量化門檻。</p>')+'<p style="color:#50351f;font-weight:700">綜合判讀：'+(rows.length?'當年以'+rows.map(v=>v.e).join('、')+'的五行失衡象徵較突出；宜維持規律作息及一般健康照護。':'未見本表所定明顯加劇條件；不代表健康風險較低。')+'</p>'+climateReport(luck)+healthPressureHtml([...(luck?[luck]:[]),annual],true)+healthConclusion(luck,rows)+'</div>';
  };
- const health=(lucks.length?lucks.map(healthReport).join(''):healthReport(''))+'<p>以上為傳統五行文化對照，非醫學風險評估；干支合沖與五行比例不能預測器官疾病。</p>';
+ const health=(lucks.length?lucks.map(healthReport).join(''):healthReport(''));
  const spouseStems=x=>[x[0],...hidden[branches.indexOf(x[1])].split('')].filter(t=>spouseGods.includes(god(t)));
- const annualSpouse=spouseStems(annual), annualDay=dayLinks.filter(z=>z.x===annual), peach=stars(annual,'annual',p,annual[1]).filter(z=>['桃花','紅鸞','天喜'].includes(z.name));
- const relLinks=links.filter(z=>z.i===2||spouseStems(p[z.i]).length), relRisk=relLinks.filter(z=>adverse.includes(z.label)), relJoin=relLinks.filter(z=>['六合','天干五合'].includes(z.label));
- const luckRel=lucks.map(x=>({x,stars:spouseStems(x),hits:interactions(annual,[x])}));
- const roleEls=[...new Set([...annualSpouse.map(element),...annualDay.map(()=>element(hidden[branches.indexOf(annual[1])][0])),...luckRel.flatMap(v=>v.stars.map(element))])];
- const favorable=roleEls.filter(e=>[a.use,a.joy].includes(e)), unfavorable=roleEls.filter(e=>a.avoid.includes(e));
- const romance='<p><b>流年配偶星：</b>'+(annualSpouse.length?annualSpouse.map(t=>t+'（'+god(t)+'）').join('、'):'未見配偶星透干或藏支')+'</p><p><b>婚姻宮（日支）：</b>'+p[2][1]+'；'+linkText(annualDay)+'</p><p><b>流年桃花：</b>'+(peach.length?peach.map(z=>z.name==='桃花'?'咸池（桃花）':z.name).join('、')+'；►象徵認識新朋友、曝光及互動機會增加。':'未見咸池、紅鸞或天喜')+'</p><p><b>大運與流年：</b>'+(luckRel.map(v=>v.x+'：'+(v.stars.map(t=>t+'（'+god(t)+'）').join('、')||'未見配偶星')+'；'+(v.hits.map(z=>z.text).join('、')||'未見直接合沖')).join('；')||'無大運資料')+'</p><p><b>喜忌比對：</b>'+(favorable.length?'喜用五行：'+favorable.join('、')+'。':'')+(unfavorable.length?'忌神五行：'+unfavorable.join('、')+'。':'')+(!favorable.length&&!unfavorable.length?'未見直接喜忌對應。':'')+'</p><p style="color:#50351f;font-weight:700">琢玥流年感情判讀：'+(unfavorable.length&&(favorable.length||relJoin.length)?'親密互動與感情課題並存，宜留意溝通。':unfavorable.length||relRisk.length?'摩擦或關係調整象徵較多，宜留意口角及相處界線。':favorable.length&&(annualSpouse.length||relJoin.length||peach.length)?'喜用得助，►象徵較有利於良好互動及親密連結。':peach.length||annualSpouse.length||relJoin.length?'人際與感情互動主題較突出。':'未見明顯感情變動象徵。')+'不代表實際聚散結果。</p>';
+ function romancePeriod(luck){
+ const extra=luck?[luck]:[],base=analyze(p,extra),next=analyze(p,[...extra,annual]),ctx=p.concat(extra),labels=names.concat(luck?['大運 '+luck]:[]),si=mod(Math.floor(day/2)+(gender===0?3:2),5),se=els[si],delta=next.percent[si]-base.percent[si],role=[next.use,next.joy].includes(se)?'喜用':next.avoid.includes(se)?'忌神':'非主要喜忌';
+ const ap=spouseStems(annual),lp=luck?spouseStems(luck):[],natal=p.flatMap(spouseStems),hits=interactions(annual,ctx),lh=luck?interactions(luck,p):[],palace=hits.filter(z=>z.i===2&&z.label!=='天干五合'),prior=lh.filter(z=>z.i===2&&z.label!=='天干五合'),bads=[...palace,...prior].filter(z=>adverse.includes(z.label)),joins=[...palace,...prior].filter(z=>z.label==='六合'),starHits=hits.filter(z=>spouseStems(ctx[z.i]).length&&z.label==='天干五合'),peach=[...new Set([annual,...extra].flatMap(x=>stars(x,'annual',p,annual[1]).filter(z=>['桃花','紅鸞','天喜'].includes(z.name)).map(z=>z.name)))];
+ const detail=(x,ls,ns)=>ls.map(z=>x+'與'+ns[z.i]+'：'+z.text).join('；')||'未見直接作用',show=ls=>ls.map(t=>t+'（'+god(t)+'）').join('、')||'未見';
+ const pressure=bads.length>0||role==='忌神'&&delta>=1,opportunity=ap.length||lp.length||peach.length||joins.length;
+ const theme=pressure?(opportunity?'關係互動與責任調整同時突出':'以既有關係及生活安排調整為主'):(opportunity?'人際及親密互動條件較突出':'未見本表明顯新增關係引動');
+ return '<div><h4>'+(luck?'大運 '+luck+'｜':'')+'流年 '+annual+'</h4><p><b>配偶星：</b>原局 '+show(natal)+'；大運 '+show(lp)+'；流年 '+show(ap)+'。</p><p><b>配偶星氣勢與喜忌：</b>'+se+' '+base.percent[si].toFixed(1)+'% → '+next.percent[si].toFixed(1)+'%；'+role+'。'+(new Set([...natal,...ap,...lp].map(god)).size>1?'正偏配偶星並見，象徵不同關係期待，不代表多段戀情。':'')+'</p><p><b>婚姻宮（日支）：</b>'+p[2][1]+'；大運：'+detail(luck,prior,names)+'；流年：'+detail(annual,palace,labels)+'。</p><p><b>桃花與關係引動：</b>'+(peach.join('、')||'未見本表桃花、紅鸞、天喜')+'。'+(starHits.length?'配偶星所在柱另見天干合：'+detail(annual,starHits,labels)+'。':'')+'</p><p style="color:#50351f;font-weight:700">琢玥流年感情判讀：'+theme+'。'+(role==='忌神'&&delta>=1?'配偶星氣勢增強但屬忌，關係責任與資源協調較值得重視。':role==='喜用'&&delta>=1?'配偶星氣勢增強且屬喜用，關係支持象徵較有利。':'')+(bads.length?'夫妻宮見刑沖害破，調整議題優先於桃花數量。':'夫妻宮未見本表直接刑沖害破。')+'<br>單身：'+(pressure?'若有新互動，宜先觀察承諾、界線與相處方式。':opportunity?'可增加自然社交與認識對象的機會。':'維持正常社交即可。')+'<br>已有伴侶：'+(bads.length?'優先協調共同生活、時間與責任，避免將外部壓力帶入關係。':pressure?'釐清共同支出、責任及彼此期待。':joins.length?'著重共同安排與互相支持。':'維持穩定溝通與共同安排。')+'</p><small>傳統命理象徵，不代表實際戀情或婚姻結果。</small></div>';
+ }
+ const romance=lucks.length?lucks.map(romancePeriod).join(''):romancePeriod('');
  out+='<div class="life">'+[['流年事業',career],['流年健康',health],['流年感情',romance]].map(([t,b])=>'<div'+(t==='流年事業'?' class="career-uniform"':t==='流年健康'?' class="annual-health"':'')+'><h4>'+t+'</h4>'+b+'</div>').join('')+'</div>';
 
  const dynamic=(extra)=>analyze(p,extra);
