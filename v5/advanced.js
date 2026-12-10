@@ -210,6 +210,19 @@ function climateReport(luck){
  const v=healthPressure(extra);return '<div style="border-top:1px solid #c7b79c;padding-top:8px"><p><strong>連續加壓期：</strong>'+ (v.findings.join('；')||'未觸發連續加壓門檻')+'</p><p><strong>觸動關鍵節位：</strong>'+ (v.key.join('；')||'未見月令、日支或重要根氣直接逢沖')+'</p><p><strong>寒暖燥濕：</strong>'+v.state+'；'+(v.extremes.join('；')||'未觸發調候極端或加劇門檻')+'</p><p><strong>綜合判讀：</strong>'+ (v.score>=2?'多項命理失衡象徵同時出現':v.score===1?'單項命理失衡象徵較突出':'未觸發本表三項門檻')+'。此為文化指標，非身體失調或疾病風險判定。</p></div>';
  }
 
+ const healthConclusion=(luck,rows)=>{
+ const extra=[...(luck?[luck]:[]),annual], v=healthPressure(extra), cl=climateState(extra), scores={};
+ const add=(e,n)=>{scores[e]=(scores[e]||0)+n;};
+ rows.forEach(z=>add(z.e,z.score));
+ v.findings.forEach(t=>add(t[0],3));
+ extra.forEach(x=>interactions(x,p).filter(z=>z.label==='沖'&&(z.i===1||z.i===2||[...hidden[branches.indexOf(p[z.i][1])]].some(t=>a.candidates.includes(element(t))||element(t)===element(p[2][0])))).forEach(z=>{const e=element(hidden[branches.indexOf(p[z.i][1])][0]);add(e,2);}));
+ if(Math.abs(cl.thermal)>=1.2)add(cl.thermal>0?'火':'水',2);
+ if(Math.abs(cl.moisture)>=1.2)add(cl.moisture>0?'金':'土',2);
+ const ranked=Object.keys(scores).sort((x,y)=>scores[y]-scores[x]), top=ranked.filter(e=>scores[e]===scores[ranked[0]]);
+ const parts={木:'眼睛、肝膽、筋',火:'心、血脈、舌',土:'脾胃、口唇、肌肉',金:'肺、鼻、皮膚、大腸',水:'腎、膀胱、耳、骨'};
+ return '<p style="color:#50351f;font-weight:700">流年健康結論：'+(top.length?top.map(e=>e+'的失衡象徵較突出，傳統五行對應'+parts[e]).join('；')+'。可作一般健康照護提醒，若有相關不適，宜依實際症狀就醫。':'未見本表明顯失衡訊號，仍應維持一般健康照護。')+'（非器官受損或疾病預測）</p>';
+ };
+
  const healthReport=(luck)=>{
  const base=analyze(p,luck?[luck]:[]), next=analyze(p,[...(luck?[luck]:[]),annual]), original=analyze(p);
  const context=p.concat(luck?[luck]:[]), labels=names.concat(luck?['大運 '+luck]:[]);
@@ -223,7 +236,7 @@ function climateReport(luck){
  const relief=next.percent[resource]-base.percent[resource]>=3||next.percent[i]-base.percent[i]>=3;
  return {e,i,before,after,change,natalWeak,worsened,newWeak,avoidRise,relief,score:Math.max(worsened?change+5:0,newWeak?change:0,avoidRise?next.percent[i]-base.percent[i]+3:0)};}).filter(v=>v.score>0).sort((a,b)=>b.score-a.score);
  const links=hits.map(z=>labels[z.i]+' '+context[z.i]+'：'+z.text).concat(groupsNow);
- return '<div><h4>'+(luck?'大運 '+luck+'｜流年 '+annual:'流年 '+annual)+'</h4><p><strong>原局、大運與流年干支作用：</strong>'+ (links.join('；')||'未見本表直接合沖刑破害')+'</p><p><strong>五行氣勢變化（原局 → 加入大運 → 加入流年）：</strong>'+els.map((e,i)=>e+' '+original.percent[i].toFixed(1)+'% → '+base.percent[i].toFixed(1)+'% → '+next.percent[i].toFixed(1)+'%').join('；')+'</p>'+ (rows.length?rows.map(v=>'<p><strong>'+v.e+'：'+[v.worsened?(v.natalWeak?'原局偏弱或受制，流年加重':'大運已有失衡，流年加重'):'',v.newWeak?'流年新增受制傾向':'',v.avoidRise?'原局或大運忌神氣勢進一步增強':''].filter(Boolean).join('、')+'</strong><br>相剋壓力指標：'+v.before.toFixed(1)+' → '+v.after.toFixed(1)+'；'+(v.relief?'同時見生扶增強，仍需綜合制化':'未見明顯新增生扶（依本表門檻）')+'。<br>傳統五行對應：'+body[v.e]+'。</p>').join(''):'<p>未觸發原有失衡加劇或忌神過旺的量化門檻。</p>')+'<p style="color:#50351f;font-weight:700">綜合判讀：'+(rows.length?'當年以'+rows.map(v=>v.e).join('、')+'的五行失衡象徵較突出；宜維持規律作息及一般健康照護。':'未見本表所定明顯加劇條件；不代表健康風險較低。')+'</p>'+climateReport(luck)+healthPressureHtml([...(luck?[luck]:[]),annual])+'</div>';
+ return '<div><h4>'+(luck?'大運 '+luck+'｜流年 '+annual:'流年 '+annual)+'</h4><p><strong>原局、大運與流年干支作用：</strong>'+ (links.join('；')||'未見本表直接合沖刑破害')+'</p><p><strong>五行氣勢變化（原局 → 加入大運 → 加入流年）：</strong>'+els.map((e,i)=>e+' '+original.percent[i].toFixed(1)+'% → '+base.percent[i].toFixed(1)+'% → '+next.percent[i].toFixed(1)+'%').join('；')+'</p>'+ (rows.length?rows.map(v=>'<p><strong>'+v.e+'：'+[v.worsened?(v.natalWeak?'原局偏弱或受制，流年加重':'大運已有失衡，流年加重'):'',v.newWeak?'流年新增受制傾向':'',v.avoidRise?'原局或大運忌神氣勢進一步增強':''].filter(Boolean).join('、')+'</strong><br>相剋壓力指標：'+v.before.toFixed(1)+' → '+v.after.toFixed(1)+'；'+(v.relief?'同時見生扶增強，仍需綜合制化':'未見明顯新增生扶（依本表門檻）')+'。<br>傳統五行對應：'+body[v.e]+'。</p>').join(''):'<p>未觸發原有失衡加劇或忌神過旺的量化門檻。</p>')+'<p style="color:#50351f;font-weight:700">綜合判讀：'+(rows.length?'當年以'+rows.map(v=>v.e).join('、')+'的五行失衡象徵較突出；宜維持規律作息及一般健康照護。':'未見本表所定明顯加劇條件；不代表健康風險較低。')+'</p>'+climateReport(luck)+healthPressureHtml([...(luck?[luck]:[]),annual])+healthConclusion(luck,rows)+'</div>';
  };
  const health=(lucks.length?lucks.map(healthReport).join(''):healthReport(''))+'<p>以上為傳統五行文化對照，非醫學風險評估；干支合沖與五行比例不能預測器官疾病。</p>';
  const spouseStems=x=>[x[0],...hidden[branches.indexOf(x[1])].split('')].filter(t=>spouseGods.includes(god(t)));
