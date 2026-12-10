@@ -165,7 +165,22 @@ function advancedReport(ec,p,a,gender,year){
  const healthCandidates=els.flatMap((e,i)=>{if(!natalEls.has(e))return [];const attacker=mod(i+3,5), resource=mod(i+4,5);if([yearQi,...luckQi].some(v=>v[i]+v[resource]>0))return [];return monthPeriods.map((m,j)=>({e,n:m.n,score:yearQi[attacker]+(luckQi.length?Math.max(...luckQi.map(v=>v[attacker])):0)+monthQi[j][attacker]-monthQi[j][i]-monthQi[j][resource]})).filter(v=>v.score>0);}).sort((a,b)=>b.score-a.score);
  const peak=healthCandidates[0], peakMonths=peak?healthCandidates.filter(v=>v.e===peak.e&&Math.abs(v.score-peak.score)<1e-8).map(v=>v.n):[];
  const monthlyHealth=x=>{const v=qi(x), details={木:'對應<strong>肝、膽</strong>，五官為<strong>目（眼睛）</strong>，五體為<strong>筋</strong>。主疏泄與條達。',火:'對應<strong>心、小腸</strong>，五官為<strong>舌</strong>，五體為<strong>脈</strong>。主推動血液運行與心神。',土:'對應<strong>脾、胃</strong>，五官為<strong>口</strong>，五體為<strong>肉（肌肉）</strong>。主運化水穀與吸收營養。',金:'對應<strong>肺、大腸</strong>，五官為<strong>鼻</strong>，五體為<strong>皮毛</strong>。主呼吸吐納與宣發肅降。',水:'對應<strong>腎、膀胱</strong>，五官為<strong>耳</strong>，五體為<strong>骨</strong>。主藏精與調節水液代謝。'};return els.filter((e,i)=>natalEls.has(e)&&v[mod(i+3,5)]>0).map(e=>'<li style="margin:5px 0"><strong>'+e+'</strong>：'+details[e]+'</li>').join('');};
- const health='<p style="color:#50351f;font-weight:700">琢玥綜合判讀：'+(peak?'依簡化五行權重，'+peak.e+'受剋象徵最突出，歲運未見同類或生扶；較集中於'+peakMonths.join('、')+'。傳統臟腑對應：'+body[peak.e]+'。':'未見符合歲運無生扶且受剋的五行。')+'</p><p>以上為五行文化對照；日常可留意身體狀況，並非器官疾病風險評估。</p>';
+ const healthReport=(luck)=>{
+ const base=analyze(p,luck?[luck]:[]), next=analyze(p,[...(luck?[luck]:[]),annual]), original=analyze(p);
+ const context=p.concat(luck?[luck]:[]), labels=names.concat(luck?['大運 '+luck]:[]);
+ const hits=interactions(annual,context), groupsNow=groupHits(annual,context);
+ const rows=els.map((e,i)=>{const attacker=mod(i+3,5), resource=mod(i+4,5);
+ const pressure=v=>v.percent[attacker]-v.percent[i]-.5*v.percent[resource];
+ const before=pressure(base), after=pressure(next), natal=pressure(original), change=after-before;
+ const weak=base.percent[i]<12||before>5, natalWeak=original.percent[i]<12||natal>5;
+ const worsened=weak&&change>=3, newWeak=!weak&&(next.percent[i]<12||after>5)&&change>=3;
+ const avoidRise=(original.avoid.includes(e)||base.avoid.includes(e))&&next.percent[i]>=30&&next.percent[i]-base.percent[i]>=3;
+ const relief=next.percent[resource]-base.percent[resource]>=3||next.percent[i]-base.percent[i]>=3;
+ return {e,i,before,after,change,natalWeak,worsened,newWeak,avoidRise,relief,score:Math.max(worsened?change+5:0,newWeak?change:0,avoidRise?next.percent[i]-base.percent[i]+3:0)};}).filter(v=>v.score>0).sort((a,b)=>b.score-a.score);
+ const links=hits.map(z=>labels[z.i]+' '+context[z.i]+'：'+z.text).concat(groupsNow);
+ return '<div><h4>'+(luck?'大運 '+luck+'｜流年 '+annual:'流年 '+annual)+'</h4><p><strong>原局、大運與流年干支作用：</strong>'+ (links.join('；')||'未見本表直接合沖刑破害')+'</p><p><strong>五行氣勢變化（原局 → 加入大運 → 加入流年）：</strong>'+els.map((e,i)=>e+' '+original.percent[i].toFixed(1)+'% → '+base.percent[i].toFixed(1)+'% → '+next.percent[i].toFixed(1)+'%').join('；')+'</p>'+ (rows.length?rows.map(v=>'<p><strong>'+v.e+'：'+[v.worsened?(v.natalWeak?'原局偏弱或受制，流年加重':'大運已有失衡，流年加重'):'',v.newWeak?'流年新增受制傾向':'',v.avoidRise?'原局或大運忌神氣勢進一步增強':''].filter(Boolean).join('、')+'</strong><br>相剋壓力指標：'+v.before.toFixed(1)+' → '+v.after.toFixed(1)+'；'+(v.relief?'同時見生扶增強，仍需綜合制化':'未見明顯新增生扶（依本表門檻）')+'。<br>傳統五行對應：'+body[v.e]+'。</p>').join(''):'<p>未觸發原有失衡加劇或忌神過旺的量化門檻。</p>')+'<p style="color:#50351f;font-weight:700">綜合判讀：'+(rows.length?'當年以'+rows.map(v=>v.e).join('、')+'的五行失衡象徵較突出；宜維持規律作息及一般健康照護。':'未見本表所定明顯加劇條件；不代表健康風險較低。')+'</p></div>';
+ };
+ const health=(lucks.length?lucks.map(healthReport).join(''):healthReport(''))+'<p>以上為傳統五行文化對照，非醫學風險評估；干支合沖與五行比例不能預測器官疾病。</p>';
  const spouseStems=x=>[x[0],...hidden[branches.indexOf(x[1])].split('')].filter(t=>spouseGods.includes(god(t)));
  const annualSpouse=spouseStems(annual), annualDay=dayLinks.filter(z=>z.x===annual), peach=stars(annual,'annual',p,annual[1]).filter(z=>['桃花','紅鸞','天喜'].includes(z.name));
  const relLinks=links.filter(z=>z.i===2||spouseStems(p[z.i]).length), relRisk=relLinks.filter(z=>adverse.includes(z.label)), relJoin=relLinks.filter(z=>['六合','天干五合'].includes(z.label));
