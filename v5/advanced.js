@@ -268,8 +268,8 @@ function climateReport(luck){
  const extremes=[['寒暖','thermal','熱','寒'],['燥濕','moisture','燥','濕']].flatMap(([label,k,pos,neg])=>{const x=last[k],y=prev[k],z=first[k];return Math.abs(x)>=1.2?[label+'：'+(x>0?pos:neg)+'氣過重；'+(Math.abs(x)-Math.abs(y)>=.15?'本期加劇':Math.abs(x)-Math.abs(y)<=-.15?'本期緩和但仍偏極端':'持續偏極端')]:Math.abs(x)>=.45&&Math.abs(x)-Math.abs(z)>=.15?[label+'：'+(x>0?pos:neg)+'氣偏重，較原局加劇，未達極端門檻']:[];});
  return {findings,key,extremes,state:last.state,score:[findings.length>0,key.length>0,extremes.length>0].filter(Boolean).length};
  }
- function healthPressureHtml(extra){
- const v=healthPressure(extra);return '<div style="border-top:1px solid #c7b79c;padding-top:8px"><p><strong>連續加壓期：</strong>'+ (v.findings.join('；')||'未觸發連續加壓門檻')+'</p><p><strong>觸動關鍵節位：</strong>'+ (v.key.join('；')||'未見月令、日支或重要根氣直接逢沖')+'</p><p><strong>寒暖燥濕：</strong>'+v.state+'；'+(v.extremes.join('；')||'未觸發調候極端或加劇門檻')+'</p><p><strong>綜合判讀：</strong>'+ (v.score>=2?'多項命理失衡象徵同時出現':v.score===1?'單項命理失衡象徵較突出':'未觸發本表三項門檻')+'。此為文化指標，非身體失調或疾病風險判定。</p></div>';
+ function healthPressureHtml(extra,annualOnly=false){
+ const v=healthPressure(extra);return '<div style="border-top:1px solid #c7b79c;padding-top:8px"><p><strong>連續加壓期：</strong>'+ (v.findings.join('；')||'未觸發連續加壓門檻')+'</p><p><strong>觸動關鍵節位：</strong>'+ (v.key.join('；')||'未見月令、日支或重要根氣直接逢沖')+'</p><p><strong>寒暖燥濕：</strong>'+v.state+'；'+(v.extremes.join('；')||'未觸發調候極端或加劇門檻')+'</p>'+(annualOnly?'':'<p><strong>綜合判讀：</strong>'+ (v.score>=2?'多項命理失衡象徵同時出現':v.score===1?'單項命理失衡象徵較突出':'未觸發本表三項門檻')+'。此為文化指標，非身體失調或疾病風險判定。</p>')+'</div>';
  }
 
  const healthConclusion=(luck,rows)=>{
@@ -282,7 +282,7 @@ function climateReport(luck){
  if(Math.abs(cl.moisture)>=1.2)add(cl.moisture>0?'金':'土',2);
  const ranked=Object.keys(scores).sort((x,y)=>scores[y]-scores[x]), top=ranked.filter(e=>scores[e]===scores[ranked[0]]);
  const parts={木:'眼睛、肝膽、筋',火:'心、血脈、舌',土:'脾胃、口唇、肌肉',金:'肺、鼻、皮膚、大腸',水:'腎、膀胱、耳、骨'};
- return '<p style="color:#50351f;font-weight:700">流年健康結論：'+(top.length?top.map(e=>e+'的失衡象徵較突出，傳統五行對應'+parts[e]).join('；')+'。可作一般健康照護提醒，若有相關不適，宜依實際症狀就醫。':'未見本表明顯失衡訊號，仍應維持一般健康照護。')+'（非器官受損或疾病預測）</p>';
+ return '<p style="color:#50351f;font-weight:700">琢玥流年健康判讀：'+(top.length?top.map(e=>e+'的失衡象徵較突出，傳統五行對應'+parts[e]).join('；')+'。可作一般健康照護提醒，若有相關不適，宜依實際症狀就醫。':'未見本表明顯失衡訊號，仍應維持一般健康照護。')+'（非器官受損或疾病預測）</p>';
  };
 
  const healthReport=(luck)=>{
@@ -298,7 +298,7 @@ function climateReport(luck){
  const relief=next.percent[resource]-base.percent[resource]>=3||next.percent[i]-base.percent[i]>=3;
  return {e,i,before,after,change,natalWeak,worsened,newWeak,avoidRise,relief,score:Math.max(worsened?change+5:0,newWeak?change:0,avoidRise?next.percent[i]-base.percent[i]+3:0)};}).filter(v=>v.score>0).sort((a,b)=>b.score-a.score);
  const links=hits.map(z=>labels[z.i]+' '+context[z.i]+'：'+z.text).concat(groupsNow);
- return '<div><h4>'+(luck?'大運 '+luck+'｜流年 '+annual:'流年 '+annual)+'</h4><p><strong>原局、大運與流年干支作用：</strong>'+ (links.join('；')||'未見本表直接合沖刑破害')+'</p><p><strong>五行氣勢變化（原局 → 加入大運 → 加入流年）：</strong>'+els.map((e,i)=>e+' '+original.percent[i].toFixed(1)+'% → '+base.percent[i].toFixed(1)+'% → '+next.percent[i].toFixed(1)+'%').join('；')+'</p>'+ (rows.length?rows.map(v=>'<p><strong>'+v.e+'：'+[v.worsened?(v.natalWeak?'原局偏弱或受制，流年加重':'大運已有失衡，流年加重'):'',v.newWeak?'流年新增受制傾向':'',v.avoidRise?'原局或大運忌神氣勢進一步增強':''].filter(Boolean).join('、')+'</strong><br>相剋壓力指標：'+v.before.toFixed(1)+' → '+v.after.toFixed(1)+'；'+(v.relief?'同時見生扶增強，仍需綜合制化':'未見明顯新增生扶（依本表門檻）')+'。<br>傳統五行對應：'+body[v.e]+'。</p>').join(''):'<p>未觸發原有失衡加劇或忌神過旺的量化門檻。</p>')+'<p style="color:#50351f;font-weight:700">綜合判讀：'+(rows.length?'當年以'+rows.map(v=>v.e).join('、')+'的五行失衡象徵較突出；宜維持規律作息及一般健康照護。':'未見本表所定明顯加劇條件；不代表健康風險較低。')+'</p>'+climateReport(luck)+healthPressureHtml([...(luck?[luck]:[]),annual])+healthConclusion(luck,rows)+'</div>';
+ return '<div><h4>'+(luck?'大運 '+luck+'｜流年 '+annual:'流年 '+annual)+'</h4><p><strong>原局、大運與流年干支作用：</strong>'+ (links.join('；')||'未見本表直接合沖刑破害')+'</p><p><strong>五行氣勢變化（原局 → 加入大運 → 加入流年）：</strong>'+els.map((e,i)=>e+' '+original.percent[i].toFixed(1)+'% → '+base.percent[i].toFixed(1)+'% → '+next.percent[i].toFixed(1)+'%').join('；')+'</p>'+ (rows.length?rows.map(v=>'<p class="health-alert"><strong>'+v.e+'：'+[v.worsened?(v.natalWeak?'原局偏弱或受制，流年加重':'大運已有失衡，流年加重'):'',v.newWeak?'流年新增受制傾向':'',v.avoidRise?'原局或大運忌神氣勢進一步增強':''].filter(Boolean).join('、')+'</strong><br>相剋壓力指標：'+v.before.toFixed(1)+' → '+v.after.toFixed(1)+'；'+(v.relief?'同時見生扶增強，仍需綜合制化':'未見明顯新增生扶（依本表門檻）')+'。<br>傳統五行對應：'+body[v.e]+'。</p>').join(''):'<p>未觸發原有失衡加劇或忌神過旺的量化門檻。</p>')+'<p style="color:#50351f;font-weight:700">綜合判讀：'+(rows.length?'當年以'+rows.map(v=>v.e).join('、')+'的五行失衡象徵較突出；宜維持規律作息及一般健康照護。':'未見本表所定明顯加劇條件；不代表健康風險較低。')+'</p>'+climateReport(luck)+healthPressureHtml([...(luck?[luck]:[]),annual],true)+healthConclusion(luck,rows)+'</div>';
  };
  const health=(lucks.length?lucks.map(healthReport).join(''):healthReport(''))+'<p>以上為傳統五行文化對照，非醫學風險評估；干支合沖與五行比例不能預測器官疾病。</p>';
  const spouseStems=x=>[x[0],...hidden[branches.indexOf(x[1])].split('')].filter(t=>spouseGods.includes(god(t)));
@@ -308,7 +308,7 @@ function climateReport(luck){
  const roleEls=[...new Set([...annualSpouse.map(element),...annualDay.map(()=>element(hidden[branches.indexOf(annual[1])][0])),...luckRel.flatMap(v=>v.stars.map(element))])];
  const favorable=roleEls.filter(e=>[a.use,a.joy].includes(e)), unfavorable=roleEls.filter(e=>a.avoid.includes(e));
  const romance='<p><b>流年配偶星：</b>'+(annualSpouse.length?annualSpouse.map(t=>t+'（'+god(t)+'）').join('、'):'未見配偶星透干或藏支')+'</p><p><b>婚姻宮（日支）：</b>'+p[2][1]+'；'+linkText(annualDay)+'</p><p><b>流年桃花：</b>'+(peach.length?peach.map(z=>z.name==='桃花'?'咸池（桃花）':z.name).join('、')+'；►象徵認識新朋友、曝光及互動機會增加。':'未見咸池、紅鸞或天喜')+'</p><p><b>大運與流年：</b>'+(luckRel.map(v=>v.x+'：'+(v.stars.map(t=>t+'（'+god(t)+'）').join('、')||'未見配偶星')+'；'+(v.hits.map(z=>z.text).join('、')||'未見直接合沖')).join('；')||'無大運資料')+'</p><p><b>喜忌比對：</b>'+(favorable.length?'喜用五行：'+favorable.join('、')+'。':'')+(unfavorable.length?'忌神五行：'+unfavorable.join('、')+'。':'')+(!favorable.length&&!unfavorable.length?'未見直接喜忌對應。':'')+'</p><p style="color:#50351f;font-weight:700">琢玥綜合判讀：'+(unfavorable.length&&(favorable.length||relJoin.length)?'親密互動與感情課題並存，宜留意溝通。':unfavorable.length||relRisk.length?'摩擦或關係調整象徵較多，宜留意口角及相處界線。':favorable.length&&(annualSpouse.length||relJoin.length||peach.length)?'喜用得助，►象徵較有利於良好互動及親密連結。':peach.length||annualSpouse.length||relJoin.length?'人際與感情互動主題較突出。':'未見明顯感情變動象徵。')+'不代表實際聚散結果。</p>';
- out+='<div class="life">'+[['流年事業',career],['流年健康',health],['流年感情',romance]].map(([t,b])=>'<div'+(t==='流年事業'?' class="career-uniform"':'')+'><h4>'+t+'</h4>'+b+'</div>').join('')+'</div>';
+ out+='<div class="life">'+[['流年事業',career],['流年健康',health],['流年感情',romance]].map(([t,b])=>'<div'+(t==='流年事業'?' class="career-uniform"':t==='流年健康'?' class="annual-health"':'')+'><h4>'+t+'</h4>'+b+'</div>').join('')+'</div>';
 
  const dynamic=(extra)=>analyze(p,extra);
  const state=a=>a.use+'／'+a.joy+'；忌 '+a.avoid.join('、')+'；'+(a.specialName||a.regular)+'；'+a.patternState+'；五行 '+a.elements.map((e,i)=>e+a.percent[i].toFixed(1)+'%').join('、');
