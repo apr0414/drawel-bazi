@@ -203,14 +203,14 @@ function advancedReport(ec,p,a,gender,year){
  const dm=Math.floor(day/2), wealth=els[mod(dm+2,5)], seal=els[mod(dm+4,5)], officer=els[mod(dm+3,5)], output=els[mod(dm+1,5)];
  const fav=e=>[base.use,base.joy].includes(e), bad=e=>base.avoid.includes(e), delta=e=>next.percent[els.indexOf(e)]-base.percent[els.indexOf(e)];
  const score={成果:0,資金:0,制度:0,支持:0,協作:0}, notes=[], add=(k,n,t)=>{score[k]+=n;if(t)notes.push(t);};
- add('成果',fav(element(annual[0]))?2:bad(element(annual[0]))?-2:0,'流年'+g+'以'+rolesMap[g]+'為主題。');
+ add('成果',fav(element(annual[0]))?2:bad(element(annual[0]))?-2:0,'流年'+g+'以<b>'+rolesMap[g]+'為主題。</b>');
  const roleAxis={比肩:'協作',劫財:'協作',食神:'成果',傷官:'成果',偏財:'資金',正財:'資金',七殺:'制度',正官:'制度',偏印:'支持',正印:'支持'};
  top.forEach(k=>add(roleAxis[k],1)); 
  [[output,'成果'],[wealth,'資金'],[officer,'制度'],[seal,'支持']].forEach(([e,k])=>{const d=delta(e);if(Math.abs(d)>=1)add(k,(fav(e)?1:bad(e)?-1:0)*Math.sign(d)*Math.min(3,Math.abs(d)/2));});
  const f=(n)=>flags.find(v=>v.title===n);
  flags.forEach(({title,desc})=>{
  switch(title){
- case '傷官生財':add('成果',2,'創意及技術具轉化為收入的條件。');add('資金',bad(wealth)?-3: fav(wealth)?2:0,bad(wealth)?'但財星為忌，營收機會不等於淨利，須防成本與資金占用。':'');break;
+ case '傷官生財':add('成果',2,'創意及技術具轉化為收入的條件。');add('資金',bad(wealth)?-3: fav(wealth)?2:0,bad(wealth)?'但財星為忌，營收機會不等於淨利，<b>須防成本與資金占用。</b>':'');break;
  case '傷官見官':add('制度',desc.includes('較緩')?-1:-3,desc.includes('較緩')?'創意與制度仍需協調，但有一定制化條件。':'自主表達與制度要求的摩擦較突出。');break;
  case '財破印':add('支持',fav(seal)?-3:-1,'財務或經營需求可能牽制學習、專業支援與文書安排。');break;
  case '傷官配印':add('成果',2,'專業知識可協助創意落實。');add('支持',fav(seal)?2:1);break;
@@ -221,13 +221,16 @@ function advancedReport(ec,p,a,gender,year){
  case '傷官傷盡（候選）':add('成果',1);break;
  }});
  workLinks.forEach(z=>{const target=z.i===4?luck:p[z.i];if(!target)return;const e=element(hidden[branches.indexOf(target[1])][0]);if(['沖','刑','害','破','自刑'].includes(z.label)){add('協作',fav(e)?-2:-1);if(z.i===1)add('制度',-1);if(z.i===2)add('協作',-1);}else if(['六合','天干五合'].includes(z.label)){add('協作',0);}});
- if(workLinks.some(z=>['六合','天干五合'].includes(z.label)))notes.push('合象代表合作或資源牽連，須確認條件與喜用是否受牽制，不能直接視為升遷。');
+ if(workLinks.some(z=>['六合','天干五合'].includes(z.label))){
+ const lines=(next.details.find(t=>t.startsWith('合沖：'))||'').split('；'),pairs=['甲己','乙庚','丙辛','丁壬','戊癸','子丑','寅亥','卯戌','辰酉','巳申','午未'], activePairs=[...new Set(workLinks.filter(z=>['六合','天干五合'].includes(z.label)).map(z=>{const t=z.i===4?luck:p[z.i],k=z.label==='天干五合'?0:1;return pairs.find(q=>q.includes(z.x[k])&&q.includes(t[k])&&z.x[k]!==t[k]);}).filter(Boolean))], relevantLines=lines.filter(t=>activePairs.some(q=>t.includes(' '+q+' →'))), rate=relevantLines.some(t=>/模型調整 [1-9]/.test(t)), transformed=relevantLines.some(t=>t.includes('部分轉移')&&[base.use,base.joy].some(e=>t.includes('→ '+e))), officerDelta=delta(officer),sealDelta=delta(seal), promotion=score.制度>0&&score.支持>=0&&officerDelta>=0&&(sealDelta>=0||transformed);
+ notes.push('合象：'+(relevantLines.length?relevantLines.map(t=>t.replace(/^合沖：/,'')).join('；'):'未觸發核心合局權重')+'。官殺氣勢'+(officerDelta>=0?'增加':'減少')+Math.abs(officerDelta).toFixed(1)+'個百分點，印星氣勢'+(sealDelta>=0?'增加':'減少')+Math.abs(sealDelta).toFixed(1)+'個百分點。'+(promotion?'官印及制度指標具支持，<b>可視為有利職務發展與升遷的命理象徵。</b>':score.協作>0?'協作指標有利，但官印或制度支持不足，<b>可視為合作機會，並非明顯升遷助力。</b>':'官印及協作支持不足，<b>本期合象不構成明顯升遷助力。</b>'));
+ }
  if(dayLinks.length)notes.push('日支受到歲運作用，宜協調個人安排與合作責任。');
  if(workLinks.some(z=>['沖','刑','害','破','自刑'].includes(z.label)))notes.push('歲運存在調整象徵，重要承諾宜保留彈性。');
  const sorted=Object.entries(score).sort((a,b)=>a[1]-b[1]), negative=sorted.filter(v=>v[1]<0), positive=sorted.filter(v=>v[1]>0).reverse();
  const actions={成果:'以小規模驗證作品或服務成果',資金:'先核算毛利、現金流及合作分潤',制度:'先確認契約、權責與申報流程',支持:'保留專業支援、學習及文件整理資源',協作:'明確分工及合作退出條件'};
- const conclusion=(positive.length?'較有利的方向是'+positive.map(v=>v[0]).join('、')+'；':'尚無明顯占優勢的發展指標；')+(negative.length?'主要牽制為'+negative.map(v=>v[0]).join('、')+'，優先'+negative.slice(0,2).map(v=>actions[v[0]]).join('，')+'，再評估擴張或職務變動。':'宜以'+actions[positive[0]?.[0]||'成果']+'為先，不單憑合象推斷升遷。');
- return '<div><h4>'+(luck?'大運 '+luck+'｜':'')+'流年 '+annual+'</h4><p><b>喜用神與產業方向：</b>'+[base.use,base.joy].filter(Boolean).map(e=>e+'：'+industries[e]).join('；')+'</p><p><b>十神與工作型態：</b>原局較常出現'+top.join('、')+'，象徵'+top.map(k=>rolesMap[k]).join('；')+'。流年'+g+'：'+rolesMap[g]+'。'+(Array.isArray(next.structure)?next.structure.join('；'):'')+'</p><p><b>日支與地支關係：</b>'+linkText(dayLinks)+'</p><p><b>大運流年：</b>'+linkText(workLinks)+'</p><p><strong>官非與職場規範象徵</strong></p>'+(flags.length?flags.map(v=>'<p><strong>'+v.title+'：</strong>'+v.desc+'</p>').join(''):'<p>未觸發本表型態。</p>')+'<p><strong>綜合指標：</strong>'+Object.entries(score).map(([k,v])=>k+' '+(v>0?'+':'')+v.toFixed(1)).join('；')+'（自訂命理權重）</p><p style="color:#50351f;font-weight:700">琢玥綜合判讀：'+[...new Set(notes)].join('')+conclusion+'</p></div>';
+ const conclusion=(positive.length?'較有利的方向是'+positive.map(v=>v[0]).join('、')+'；':'尚無明顯占優勢的發展指標；')+(negative.length?'主要牽制為'+negative.map(v=>v[0]).join('、')+'，優先'+negative.slice(0,2).map(v=>actions[v[0]]).join('，')+'，再評估擴張或職務變動。':'宜以'+actions[positive[0]?.[0]||'成果']+'為先，依上述官印與制度指標安排職務發展。');
+ return '<div><h4>'+(luck?'大運 '+luck+'｜':'')+'流年 '+annual+'</h4><p><b>喜用神與產業方向：</b>'+[base.use,base.joy].filter(Boolean).map(e=>e+'：'+industries[e]).join('；')+'</p><p><b>十神與工作型態：</b><br>①原局較常出現'+top.join('、')+'，象徵'+top.map(k=>rolesMap[k]).join('；')+'。<br>②流年'+g+'：'+rolesMap[g]+'。<br>③'+(Array.isArray(next.structure)?next.structure.map((t,i)=>i===0?t:t).join('；').replace('；','<br>'):'')+'</p><p><b>日支與地支關係：</b>'+linkText(dayLinks)+'</p><p><b>大運流年：</b>'+linkText(workLinks)+'</p><p><b>官非與職場規範象徵：</b><br>'+(flags.length?flags.map((v,i)=>String.fromCodePoint(0x2460+i)+v.title+'：'+v.desc).join('<br>'):'未觸發本表型態。')+'<br>綜合指標：'+Object.entries(score).map(([k,v])=>k+' '+(v>0?'+':'')+v.toFixed(1)).join('；')+'（自訂命理權重）</p><p style="color:#50351f;font-weight:400"><b>琢玥綜合判讀：</b><br>'+[...new Set(notes)].join('<br>')+'<br>'+conclusion.replace(/^較有利的方向是(.*)$/,'較有利的方向是<b>$1</b>')+'</p></div>';
  }
  const career=lucks.length?lucks.map(careerPeriod).join(''):careerPeriod('');
 
