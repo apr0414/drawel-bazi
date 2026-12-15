@@ -358,6 +358,32 @@ function climateReport(luck){
  const palettes=[['甲木（陽木）','森林綠、墨綠','#315c39'],['乙木（陰木）','嫩綠、鼠尾草綠','#a8bd91'],['丙火（陽火）','朱紅、橘紅','#d34d35'],['丁火（陰火）','玫瑰粉、柔粉紅','#d995a5'],['戊土（陽土）','赭棕、焦糖棕','#a16b40'],['己土（陰土）','米黃、奶茶色','#d8c3a0'],['庚金（陽金）','銀灰、鋼灰','#a5a9b0'],['辛金（陰金）','珍珠白、香檳金','#eee0b9'],['壬水（陽水）','深海藍、藏青','#24466c'],['癸水（陰水）','寶寶藍、霧藍','#a9cde4']];
  const lucky=(extra)=>{const v=dynamic(extra), weights=Array(10).fill(0);p.concat(extra).forEach((x,i)=>{const w=[1,2.6,1.6,1.2,1.2,.8,.5][i]||.5;weights[stems.indexOf(x[0])]+=i===2?0:i===1?1.3:1;const hs=hidden[branches.indexOf(x[1])].split(''),ws=hs.length===3?[.6,.3,.1]:hs.length===2?[.7,.3]:[1];hs.forEach((t,j)=>weights[stems.indexOf(t)]+=w*ws[j]);});return '<div style="margin:8px 0"><strong>幸運色（當期喜用）：</strong>'+[v.use,v.joy].map((e,j)=>{const k=els.indexOf(e)*2, choices=Math.abs(weights[k]-weights[k+1])<1e-8?[k,k+1]:[weights[k]<weights[k+1]?k:k+1];return '<div>'+ (j?'輔助喜神':'主要用神')+'：'+choices.map(n=>'<span style="display:inline-block;width:12px;height:12px;border:1px solid #bca689;background:'+palettes[n][2]+'"></span> '+palettes[n][0]+'｜'+palettes[n][1]).join('；')+'</div>';}).join('')+'</div>';};
  const branchEl=['水','土','木','木','土','火','火','土','金','金','土','水'];
+
+ // V5.25: concise comparison of selected solar-term year and its predecessor.
+ const themes={比肩:['掌舵自己的船','自主決策','合作分工'],劫財:['重新分配桌上的籌碼','資源分配','守住界線'],食神:['文火慢燉一鍋好湯','穩定輸出','技能累積'],傷官:['打開窗戶讓想法透氣','展現自我','創新表達'],偏財:['走進機會交錯的市集','探索合作','審慎取捨'],正財:['一磚一瓦築起房屋','穩定收入','長期累積'],七殺:['在逆風中調整船帆','責任管理','掌握節奏'],正官:['為旅程畫出清楚路線','建立秩序','明確承諾'],偏印:['退回書房重新整理地圖','沉澱思考','調整方向'],正印:['在樹蔭下補充養分','學習充電','善用支持']};
+ const colorNames={木:'森林綠、嫩綠',火:'朱紅、玫瑰粉',土:'米黃、焦糖棕',金:'珍珠白、銀灰',水:'藏青、霧藍'};
+ const yearPillar=y=>stems[mod(y-4,10)]+branches[mod(y-4,12)];
+ function guidePeriods(y){
+ const x=yearPillar(y), li=Solar.fromYmd(y,2,15).getLunar().getJieQiTable()['立春'], end=Solar.fromYmd(y+1,2,15).getLunar().getJieQiTable()['立春'];
+ const lo=li.getYear()*10000+li.getMonth()*100+li.getDay(),hi=end.getYear()*10000+end.getMonth()*100+end.getDay();
+ const cuts=[lo,...cycles.map((_,i)=>boundary(i)).filter(n=>n>lo&&n<hi),hi].sort((a,b)=>a-b);
+ return cuts.slice(0,-1).map((n,i)=>{const k=cycles.findIndex((_,j)=>n>=boundary(j)&&n<boundary(j+1)),luck=k>=0?cycles[k].getGanZhi():'',extra=luck?[luck]:[],v=analyze(p,[...extra,x]),base=analyze(p,extra),hits=interactions(x,p.concat(extra)),flags=disputeReport(x,p.concat(extra),'流年',true);return {x,luck,v,base,hits,flags,n,end:cuts[i+1]};});
+ }
+ function newYearGuide(){
+ const prev=guidePeriods(year-1),next=guidePeriods(year),old=prev[0],now=next[0],og=god(old.x[0]),ng=god(now.x[0]),dm=Math.floor(day/2),wi=mod(dm+2,5),oi=mod(dm+1,5),si=mod(dm+4,5);
+ const dateLabel=n=>String(n).slice(0,4)+'/'+String(n).slice(4,6)+'/'+String(n).slice(6);
+ const role=(v,e)=>v.avoid.includes(e)?'忌神':v.use===e||v.joy===e?'喜用':'非主要喜忌';
+ const comparison='如果說'+(year-1)+'年像是'+themes[og][0]+'，重點在'+themes[og][1]+'與'+themes[og][2]+'，那麼'+year+'年則像是'+themes[ng][0]+'，可將注意力轉向'+themes[ng][1]+'與'+themes[ng][2]+'。';
+ const sections=next.map(t=>{const v=t.v, flags=t.flags.map(f=>f.title), bad=t.hits.filter(h=>['沖','刑','害','破','自刑'].includes(h.label)), support=v.percent[dm]+v.percent[si],w=v.percent[wi],o=v.percent[oi],pressure=healthPressure([...(t.luck?[t.luck]:[]),t.x]),keywords=[themes[ng][1],themes[ng][2],bad.length?'調整安排':support<w?'控制負荷':'穩健理財'];
+ const career=flags.includes('傷官見官')?'「傷官見官」的修煉：專業表達與制度要求需要協調，重要決策先確認權責，溝通時尊重不同立場。':tags[ng];
+ const finance=(o>=15&&w>=12?'食傷生財條件較明顯，可著重技能與成果轉化。':'宜先穩定收入來源。')+(support<w?'財星負荷較高，宜控制固定成本及資金占用。':'印比具一定承接力量，仍宜管理現金流。')+(flags.includes('比劫奪財')?'合作分潤宜書面確認。':'')+'避免高風險槓桿。';
+ const family=bad.some(h=>h.i===2)?'日支受刑沖害破牽動，宜多協調伴侶及家庭的生活安排。':bad.some(h=>h.i===0||h.i===1)?'年月柱見刑沖害破象徵，可多關心長輩需求與家庭分工。':'維持家人間的溝通與陪伴，依實際需求安排照護。';
+ const health=(pressure.findings.length||pressure.extremes.length||pressure.key.length?'本期有五行失衡或調候偏重的文化象徵，宜留意休息與生活節奏。':'未觸發本表明顯連續加壓門檻，仍宜維持一般健康照護。')+'如有不適，依實際症狀就醫，不以八字推斷疾病。';
+ return '<div style="border-top:1px solid #c7b79c;padding-top:10px"><p><b>'+dateLabel(t.n)+' 至 '+dateLabel(t.end)+'（不含末日）｜'+(t.luck?'大運 '+t.luck:'未列大運')+'</b></p><p><b>關鍵詞：</b>'+keywords.join('、')+'。</p><p><b>開運色：</b>'+[...new Set([v.use,v.joy])].map(e=>e+'：'+colorNames[e]).join('；')+'（當期喜用初判）。</p><p><b>新一年的建議</b></p><ol><li>'+career+'</li><li>健康與生活：'+health+'</li><li>理財策略：'+finance+'</li><li>家庭與情感：'+family+'</li></ol><small>流年作用：'+t.x+'（'+ng+'）；天干'+role(v,element(t.x[0]))+'；'+(bad.length?bad.map(h=>h.text).join('、'):'未見直接刑沖害破')+'。</small></div>';}).join('');
+ return '<section class="notice" style="padding:16px;line-height:1.85"><small>A NEW CHAPTER</small><h3>歲運交替・新年指引</h3><p><b>'+ (year-1)+' '+old.x+' → '+year+' '+now.x+'</b></p><p>'+comparison+'</p><p>前一年喜用初判：'+prev.map(t=>(t.luck?t.luck+'運：':'')+t.v.use+'、'+t.v.joy).join('；')+'。新一年依下列歲運分段重新判斷。</p>'+sections+'<small>以立春為年度界線，交運日期沿用原系統初估；傳統命理象徵，非事件、疾病或收益預測。</small></section>';
+ }
+
+ const guideAnchor='<h4>當年大運與交運日期</h4>';try{out=out.replace(guideAnchor,newYearGuide()+guideAnchor);}catch(e){out=out.replace(guideAnchor,'<p class="notice">新年指引暫無法產生，請參閱下方詳細分析。</p>'+guideAnchor);}
  out+='<h3>十二節氣流月</h3><p>以立春起寅月排列，非國曆每月一日換月。色系依當期重新計算的用神、喜神及其陰陽藏干加權缺口搭配。</p>';
  const jieNames=['立春','驚蟄','清明','立夏','芒種','小暑','立秋','白露','寒露','立冬','大雪','小寒'];
  function jieDate(i){const y=year+(i===11?1:0),m=(i+1)%12+1;const table=Solar.fromYmd(y,m,15).getLunar().getJieQiTable();if(year===2027&&i===1)return '3月6日';if(year===2027&&i===4)return '6月6日';const q=Object.values(table).find(q=>q.getYear()===y&&q.getMonth()===m&&q===table[jieNames[i]]);if(q)return m+'月'+q.getDay()+'日';for(let d=1;d<=10;d++){const l=Solar.fromYmd(y,m,d).getLunar();if(l.getJieQi()===jieNames[i])return m+'月'+d+'日';}return '日期待核';}
