@@ -78,11 +78,42 @@ function easyRead(p,a,unknown){
  if(nine&&!nine.contains($('openBook'))&&nine!==root){const d=document.createElement('details');d.innerHTML='<summary>展開九星方位與洛書九宮</summary>';nine.before(d);d.append(nine)}
  }else{
  const guide=find('歲運交替')?.closest('section');
- if(guide){box.append(guide);link('直接看十二個月',find('十二節氣流月'))}
+ if(guide){box.append(guide);link('直接看十二個月',find('十二節氣流月'));addAnnualCopy(root,box,guide,find('十二節氣流月'))}
  }
  root.prepend(box);
 }
 
+function addAnnualCopy(root,box,guide,heading){
+ const months=[...root.querySelectorAll('.month-report')];
+ const topics=['流年事業','流年健康','流年感情'].map(name=>[...root.querySelectorAll('.life > div')].find(el=>el.querySelector('h4')?.textContent===name));
+ if(!heading||months.length!==12||!topics.every(Boolean))return;
+ const btn=document.createElement('button'),status=document.createElement('div'),manual=document.createElement('textarea');
+ btn.type='button';btn.textContent='複製流年指引';
+ status.setAttribute('role','status');manual.readOnly=true;manual.hidden=true;manual.rows=7;
+ manual.style.cssText='width:100%;box-sizing:border-box;font-size:16px';manual.setAttribute('aria-label','流年指引全文');
+ box.append(btn,status,manual);
+ btn.onclick=async()=>{
+  manual.hidden=true;
+  const copy=document.createElement('div');
+  copy.style.cssText='position:fixed;left:-10000px;top:0;width:800px;opacity:0;pointer-events:none';
+  copy.setAttribute('aria-hidden','true');
+  const intro=heading.nextElementSibling;
+  const parts=[guide,heading,...(intro?.matches('p')?[intro]:[]),...months,...topics];
+  copy.append(...parts.map(el=>el.cloneNode(true)));
+  copy.querySelectorAll('summary,button').forEach(el=>el.remove());
+  copy.querySelectorAll('details').forEach(el=>el.open=true);
+  document.body.append(copy);
+  const value=[...copy.children].map(el=>el.innerText.trim().replace(/\n{3,}/g,'\n\n')).join('\n\n');
+  copy.remove();
+  try{
+   await navigator.clipboard.writeText(value);
+   status.textContent='已複製五項流年指引，含十二個月完整解讀。';
+  }catch{
+   manual.value=value;manual.hidden=false;manual.focus();manual.select();manual.setSelectionRange(0,value.length);
+   status.textContent='請長按下方全文，選擇「拷貝」或「複製」。';
+  }
+ };
+}
 $('f').onsubmit=e=>{e.preventDefault();$('err').textContent='';$('result').hidden=true;try{if(typeof Solar==='undefined'||typeof Lunar==='undefined')throw Error('曆法元件未載入，請重新整理。');let [y,m,d]=$('cal').value==='solar'?['sy','sm','sd'].map(id=>Number($(id).value)):['ly','lm','ld'].map(id=>Number($(id).value));const unknown=$('time').value==='', exact=$('time').value==='exact';function pillarsAt(h,n){let lunar=$('cal').value==='solar'?Solar.fromYmdHms(y,m,d,h,n,0).getLunar():Lunar.fromYmdHms(y,m,d,h,n,0);let ec=lunar.getEightChar();ec.setSect(Number($('sect').value));return [ec.getYear(),ec.getMonth(),ec.getDay(),ec.getTime()];}
 let p,a,c,advanced='';if(unknown){const charts=[0,2,4,6,8,10,12,14,16,18,20,22,23].map(h=>pillarsAt(h,0));a=estimateUnknown(charts.map(v=>analyze(v)));const cs=charts.map(composition);c=Object.fromEntries(['base','full','weighted'].map(k=>[k,a.elements.map((_,i)=>cs.reduce((n,v)=>n+v[k][i],0)/cs.length)]));p=[0,1,2].map(i=>[0,1].map(j=>{const v=[...new Set(charts.map(c=>c[i][j]))];return v.length===1?v[0]:'？';}).join('')).concat('無無');}else{const [h,n]=exact?$('exactTime').value.split(':').map(Number):[Number($('time').value),0];p=pillarsAt(h,n);a=analyze(p);c=composition(p);const l=$('cal').value==='solar'?Solar.fromYmdHms(y,m,d,h,n,0).getLunar():Lunar.fromYmdHms(y,m,d,h,n,0);const ec=l.getEightChar();ec.setSect(Number($('sect').value));try{advanced=advancedReport(ec,p,a,Number($('gender').value),Number($('targetYear').value));}catch(ex){advanced='<p class="notice">進階排運暫時無法完成：'+String(ex.message).replace(/[<>&]/g,'')+'</p>';}if(!exact)a.note+='；時辰選單以代表時間排盤，節氣交界可能有差異。';}let colors=['#758b69','#b76b5d','#b69b6b','#a9a294','#637e94'];$('result').innerHTML='<h2>你的喜用神分析</h2><div class="answer"><div data-element="'+a.use+'">主要用神（初判）<strong>'+a.use+'</strong></div><div data-element="'+a.joy+'">輔助喜神（初判）<strong>'+a.joy+'</strong></div></div><p class="notice">'+(unknown?'初估｜出生時間未知，請預約人工推估':'以上為本命初判，完整解讀可預約人工複核')+'</p><details><summary>為什麼這樣判斷？展開專業依據</summary><p>'+a.reason+'</p><ul>'+[a.note,...a.details].map(x=>'<li>'+x+'</li>').join('')+'</ul></details><p>忌神傾向（初判）：'+(a.avoid.join('、')||'待判讀')+'</p><h3>你的五行命盤</h3><table class="bazi-table"><thead><tr><th></th>'+['年柱','月柱','日柱','時柱'].map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody><tr><th scope="row">天干</th>'+p.map(x=>'<td>'+x[0]+'</td>').join('')+'</tr><tr><th scope="row">地支</th>'+p.map(x=>'<td>'+x[1]+'</td>').join('')+'</tr></tbody></table><p>日主：'+p[2][0]+'（'+(unknown?'依可能時辰初估':a.day)+'）｜'+a.status+'</p>'+compositionReport(c,a,unknown)+ (unknown?'<h3>大運與流年</h3><p class="notice">出生時間未知，起運年月與交運邊界須人工推估，暫不指定大運。</p>':advanced)+'<small></small>';const walker=document.createTreeWalker($('result'),NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);const palette={甲:'#50794c',乙:'#50794c',丙:'#b54b42',丁:'#b54b42',戊:'#91633f',己:'#91633f',庚:'#a48736',辛:'#a48736',壬:'#376a9b',癸:'#376a9b',寅:'#50794c',卯:'#50794c',巳:'#b54b42',午:'#b54b42',辰:'#91633f',戌:'#91633f',丑:'#91633f',未:'#91633f',申:'#a48736',酉:'#a48736',亥:'#376a9b',子:'#376a9b'};for(const node of nodes){if(!/[甲乙丙丁戊己庚辛壬癸寅卯巳午辰戌丑未申酉亥子]/.test(node.data))continue;const frag=document.createDocumentFragment();for(const part of node.data.split(/([甲乙丙丁戊己庚辛壬癸寅卯巳午辰戌丑未申酉亥子])/)){if(palette[part]){const span=document.createElement('span');span.style.color=palette[part];span.style.fontWeight='600';span.textContent=part;frag.append(span);}else frag.append(document.createTextNode(part));}node.replaceWith(frag);}easyRead(p,a,unknown);$('result').hidden=false;}catch(err){$('err').textContent=err.message||'無法排盤，請檢查日期。'}};if(window.ResizeObserver)new ResizeObserver(()=>{if(parent!==window)parent.postMessage({type:'drawel-bazi-height',height:document.documentElement.scrollHeight},'*')}).observe(document.body);
 </script></body></html>
